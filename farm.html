@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mango Farm Levels 31-40</title>
+<meta name="claude:search" content="A small farm game: drag mango trees onto a field, collect mangoes and coins, and buy a bomb or a trap. Levels 31 to 40 need more and more mangoes, and mice, pigs and elephants must be stopped. Three tries per level.">
+<style>
+  body{margin:0;padding:12px;font-family:system-ui,sans-serif;background:#fff;color:#222;text-align:center;user-select:none;-webkit-user-select:none}
+  button{font-size:16px;padding:8px 16px}
+  .item[hidden]{display:none}.item *{pointer-events:none}
+  table{margin:4px auto;border-collapse:collapse}td,th{border:1px solid #ccc;padding:2px 10px}#lock{font-size:20px;padding:20px}
+  #tray{display:flex;gap:8px;justify-content:center;margin:8px 0}
+  .item{flex:1;max-width:96px;min-width:0;padding:6px;border:2px solid #2e7d32;border-radius:10px;touch-action:none;cursor:grab;background:#f1f8e9}
+  .item b{display:block;font-size:30px}.item small{display:block;font-size:12px}
+  .item.off{opacity:.4;border-color:#999;background:#eee}
+  #field{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:360px;margin:0 auto;padding:8px;background:#8bc34a;border-radius:12px}
+  .cell{position:relative;aspect-ratio:1;background:#a1887f;border-radius:8px;font-size:34px;display:flex;align-items:center;justify-content:center}
+  .drop{position:absolute;font-size:16px;padding:2px 4px;border:1px solid #555;border-radius:12px;background:#fff;color:#222}
+  .mango{top:-2px;right:-2px}.coin{bottom:-2px;left:-2px}
+  .animal{position:absolute;pointer-events:none;transform:translate(-50%,-50%);transition:left 1s linear,top 1s linear;z-index:5}
+  #wrap{position:relative;max-width:376px;margin:0 auto}
+  .legs{animation:step .5s infinite alternate;transform-origin:52px 45px}@keyframes step{to{transform:translateX(4px)}}
+  .eating .legs{animation:none}
+  .cell u{position:absolute;right:3px;bottom:0;font-size:24px;text-decoration:none}
+  .cell i{position:absolute;left:4px;top:2px;font-size:24px;font-style:normal}
+  #banner{font-size:30px;font-weight:bold;padding:14px;margin:10px auto;max-width:340px;border-radius:12px;color:#fff}
+  #ghost{position:fixed;font-size:48px;pointer-events:none;transform:translate(-50%,-80%);display:none;z-index:9}
+</style>
+</head>
+<body>
+<div id="langScreen" hidden>
+  <h2>Select language<br>மொழியைத் தேர்ந்தெடுக்கவும்<br>भाषा चुनें</h2>
+  <p><button data-lang="tamil">தமிழ்</button> <button data-lang="english">English</button> <button data-lang="hindi">हिन्दी</button></p>
+</div>
+<div id="game" hidden>
+<p><button id="changeLang">🌐</button> <a href="index.html" data-t="back30"></a></p>
+<h2 data-t="title"></h2>
+<p><label><span data-t="level"></span> <select id="pick"></select></label> <button id="next" data-t="next" hidden></button></p>
+<p>🥭 <b id="mangoes">0</b> / <b id="goal">15</b> &nbsp; 🪙 <b id="coins">0</b> &nbsp; <span data-t="tries"></span>: <b id="tries">3</b></p>
+<table><thead><tr><th data-t="level"></th><th data-t="target"></th><th data-t="score"></th></tr></thead><tbody id="rows"></tbody></table>
+<div id="lock" hidden></div>
+<div id="tray"></div>
+<div id="wrap"><div id="field"></div><div id="zoo"></div></div>
+<div id="banner" hidden></div>
+<p id="msg" aria-live="polite"></p>
+<p><button id="retry" hidden></button></p>
+<p><button id="pause">Pause</button> <button id="restart" data-t="restart"></button></p>
+</div>
+<div id="ghost"></div>
+<template id="t-mouse"><svg viewBox="0 0 100 60" width="100%" aria-label="mouse">
+  <path d="M24 40 C4 44 2 22 14 14" fill="none" stroke="#d7a1a1" stroke-width="3.5" stroke-linecap="round"/>
+  <g class="legs" stroke="#c98f8f" stroke-width="4" stroke-linecap="round"><path d="M34 45l-5 9"/><path d="M45 47l3 9"/><path d="M63 46l-3 9"/><path d="M71 43l6 9"/></g>
+  <ellipse cx="45" cy="36" rx="27" ry="16" fill="#8a7f78"/>
+  <path d="M60 24 C74 18 86 30 97 39 C86 46 70 50 60 44 Z" fill="#978b83"/>
+  <circle cx="66" cy="22" r="9" fill="#8a7f78"/><circle cx="66" cy="22" r="5.5" fill="#e3b0b0"/>
+  <circle cx="80" cy="33" r="2.6" fill="#111"/><circle cx="81" cy="32" r=".9" fill="#fff"/>
+  <circle cx="96" cy="39" r="2.8" fill="#e08a8a"/>
+  <path d="M90 40l8 9M87 41l3 11M91 37l9-3" stroke="#555" stroke-width=".8" fill="none"/>
+</svg></template>
+<template id="t-pig"><svg viewBox="0 0 100 60" width="100%" aria-label="pig">
+  <path d="M19 30c-9-2-9-10-3-9s1 8-6 5" fill="none" stroke="#d9848f" stroke-width="2.5"/>
+  <g class="legs" stroke="#d9848f" stroke-width="7" stroke-linecap="round"><path d="M32 46v10"/><path d="M45 47v10"/><path d="M60 47v10"/><path d="M71 45v10"/></g>
+  <ellipse cx="46" cy="33" rx="30" ry="20" fill="#f4a6b0"/><circle cx="73" cy="30" r="16" fill="#f4a6b0"/>
+  <path d="M64 19l-1-13 11 9z" fill="#d9848f"/><ellipse cx="88" cy="34" rx="7" ry="9" fill="#e88f9b"/>
+  <circle cx="87" cy="31" r="1.6" fill="#7a3b44"/><circle cx="87" cy="38" r="1.6" fill="#7a3b44"/><circle cx="77" cy="25" r="2.4" fill="#222"/>
+</svg></template>
+<template id="t-elephant"><svg viewBox="0 0 100 70" width="100%" aria-label="elephant">
+  <path d="M15 30q-9 6-8 20" fill="none" stroke="#7d868c" stroke-width="3"/>
+  <g class="legs" stroke="#7d868c" stroke-width="10" stroke-linecap="round"><path d="M25 48v16"/><path d="M39 50v15"/><path d="M55 50v15"/><path d="M66 46v17"/></g>
+  <ellipse cx="42" cy="34" rx="30" ry="22" fill="#9aa4ab"/><circle cx="71" cy="27" r="18" fill="#9aa4ab"/>
+  <path d="M84 30q11 10 6 27q-1 6 6 4" fill="none" stroke="#9aa4ab" stroke-width="8" stroke-linecap="round"/>
+  <path d="M82 40q4 10 13 8" fill="none" stroke="#fff8e1" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="63" cy="30" rx="11" ry="16" fill="#818b92"/><circle cx="79" cy="21" r="2.4" fill="#222"/>
+</svg></template>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const items = {
+    tree: { icon: '🌳', cost: 0 },
+    bomb: { icon: '💣', cost: 10 },
+    trap: { icon: '🪤', cost: 20 },
+    magnet: { icon: '🧲', cost: 30 }
+  };
+  // hp = bombs needed to kill, eat = seconds per tree, speed = cells per second
+  const kinds = {
+    mouse: { hp: 1, eat: 10, speed: 0.25, width: 21, trap: true },
+    pig: { hp: 2, eat: 7, speed: 0.22, width: 27, trap: true },
+    elephant: { hp: 3, eat: 5, speed: 0.15, width: 36, trap: false }
+  };
+  const goals = { 31: 15, 32: 60, 33: 60, 34: 70, 35: 70, 36: 80, 37: 90, 38: 90, 39: 100, 40: 120 };
+
+  // Which animals come, and how many seconds after the player first has 10 coins
+  function plan(level) {
+    const between = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+    const some = (type, n, a, b) => Array.from({ length: n }, () => ({ type, in: between(a, b) }));
+    const either = () => Math.random() < 0.5 ? 'mouse' : 'pig';
+    return {
+      31: [],
+      32: some('mouse', 1, 10, 10),
+      33: [10, 40, 70].map(t => ({ type: 'mouse', in: t })),
+      34: some('mouse', 3, 10, 90),
+      35: [...some('pig', 1, 20, 60), ...some('mouse', 2, 10, 90)],
+      36: ['mouse', 'pig', either()].flatMap(t => some(t, 1, 10, 90)),
+      37: [...some('mouse', 3, 10, 100), ...some('pig', 2, 20, 100)],
+      38: [...some('elephant', 1, 40, 70), ...some('mouse', 2, 10, 100)],
+      39: [...some('mouse', 3, 10, 120), ...some('pig', 2, 20, 120), ...some('elephant', 1, 50, 120)],
+      40: [...some('mouse', 4, 10, 110), ...some('pig', 3, 20, 110), ...some('elephant', 2, 50, 110)]
+    }[level];
+  }
+
+  // Kept apart from the current round: highest open level, tries used and scores
+  let P = { reached: 31, tries: {}, scores: {} };
+  try { P = Object.assign(P, JSON.parse(localStorage.getItem('farmProgress')) || {}); } catch (e) {}
+  const saveProgress = () => { try { localStorage.setItem('farmProgress', JSON.stringify(P)); } catch (e) {} };
+  let open31 = false;
+  try { open31 = localStorage.getItem('unlock31') === 'yes'; } catch (e) {}
+  const highest = () => P.reached;
+
+  const fresh = (level = 31, tries = P.tries[level] || 0) => ({ level, tries, lost: false, mangoes: 0, coins: 0, paused: false, won: false, called: false,
+    animals: [], queue: plan(level), bombs: Array(20).fill(null), traps: Array(20).fill(false),
+    wait: { tree: 0, bomb: 0, trap: 0, magnet: 0 }, cells: Array(20).fill(null) });
+  let S = fresh(), drag = null, audio = null;
+  try { S = Object.assign(S, JSON.parse(localStorage.getItem('farmRound')) || {}); } catch (e) {}
+  const save = () => { try { localStorage.setItem('farmRound', JSON.stringify(S)); } catch (e) {} };
+
+  function beep(freq, length) {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      audio.resume();
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.2, audio.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + length);
+      o.connect(g); g.connect(audio.destination);
+      o.start(); o.stop(audio.currentTime + length);
+    } catch (e) {}
+  }
+
+  const ready = k => !S.paused && !S.lost && (k !== 'magnet' || S.level >= 33) && S.coins >= items[k].cost && S.wait[k] === 0;
+
+  // Tray items are built once, so a drag is not broken by the screen updating
+  Object.keys(items).forEach(k => {
+    const el = document.createElement('div');
+    el.className = 'item'; el.id = 'item-' + k;
+    el.addEventListener('pointerdown', e => {
+      if (!ready(k)) return;
+      e.preventDefault();
+      drag = k;
+      $('ghost').textContent = items[k].icon;
+      $('ghost').style.display = 'block';
+      follow(e);
+    });
+    $('tray').appendChild(el);
+  });
+
+  function follow(e) {
+    $('ghost').style.left = e.clientX + 'px';
+    $('ghost').style.top = e.clientY + 'px';
+  }
+  function stopDrag() { drag = null; $('ghost').style.display = 'none'; }
+  document.addEventListener('pointermove', e => { if (drag) follow(e); });
+  document.addEventListener('pointercancel', stopDrag);
+  document.addEventListener('pointerup', e => {
+    if (!drag) return;
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const cell = under && under.closest('.cell');
+    if (cell) place(drag, Number(cell.dataset.i));
+    stopDrag();
+  });
+
+  // Trees and traps need a cell with neither. A bomb can also go on a tree's cell.
+  const fits = (kind, i) => kind === 'bomb' ? S.bombs[i] === null : !S.cells[i] && !S.traps[i];
+
+  function place(kind, i) {
+    if (!ready(kind) || !fits(kind, i)) return;
+    S.coins -= items[kind].cost;
+    if (kind === 'bomb') S.bombs[i] = 3;
+    else if (kind === 'trap') S.traps[i] = true;
+    else S.cells[i] = { kind, age: 0, mango: 0, coin: 0 };
+    // from level 33 the bomb recharges faster, because there are more animals
+    S.wait[kind] = kind === 'bomb' && S.level >= 33 ? 3 : 10;
+    checkAnimals();
+    beep(500, 0.1);
+    save(); render();
+  }
+
+  function collect(i, what) {
+    const cell = S.cells[i];
+    if (S.paused || S.lost || !cell || !cell[what]) return;
+    if (what === 'mango') S.mangoes++; else S.coins++;
+    cell[what] = 0;
+    // animals start their countdown once the player can afford a bomb
+    if (S.coins >= 10) S.called = true;
+    beep(what === 'mango' ? 880 : 1200, 0.12);
+    checkWin();
+    save(); render();
+  }
+
+  function checkWin() {
+    const clear = !S.animals.length && !S.queue.length;
+    if (!S.won && !S.lost && S.mangoes >= goals[S.level] && clear) {
+      S.won = true;
+      P.scores[S.level] = S.mangoes;
+      P.tries[S.level] = 0;
+      P.reached = Math.max(P.reached, Math.min(40, S.level + 1));
+      saveProgress();
+      beep(1500, 0.4);
+    }
+  }
+
+  // Positions are in cells: 4 columns and 5 rows. Animals walk left to right.
+  const col = i => i % 4, row = i => Math.floor(i / 4);
+  const at = a => Math.round(a.x) + a.y * 4;
+  let nextId = Date.now();
+  const newAnimal = type => ({ id: nextId++, type, hp: kinds[type].hp, x: -0.6, y: Math.floor(Math.random() * 5), eat: 0 });
+
+  function removeDead() {
+    const before = S.animals.length;
+    S.animals = S.animals.filter(a => a.hp > 0);
+    if (S.animals.length < before) { beep(300, 0.3); checkWin(); }
+  }
+  // A trap kills a mouse or a pig that steps into its cell. It does not stop an elephant.
+  function checkAnimals() {
+    S.animals.forEach(a => {
+      if (kinds[a.type].trap && a.x >= -0.5 && a.x <= 3.5 && S.traps[at(a)]) a.hp = 0;
+    });
+    removeDead();
+  }
+
+  function lose() {
+    S.animals = []; S.queue = []; S.lost = true; S.tries++;
+    // the third miss closes the later levels again
+    if (S.tries >= 3) { P.tries[S.level] = 0; P.reached = 31; } else P.tries[S.level] = S.tries;
+    saveProgress();
+    beep(330, 0.6);
+  }
+
+  function walk(a) {
+    const k = kinds[a.type];
+    if (a.eat) {
+      const cell = S.cells[a.tree];
+      if (!cell) a.eat = 0;
+      else if (--a.eat === 0) { S.cells[a.tree] = null; a.ate = true; beep(280, 0.4); }
+      return;
+    }
+    const before = a.x;
+    a.x = Math.round((a.x + k.speed) * 100) / 100;
+    // stop at the next tree on its line and eat it
+    for (let c = 0; c < 4; c++) {
+      const i = a.y * 4 + c;
+      if (before < c && a.x >= c && S.cells[i]) { a.x = c; a.tree = i; a.eat = k.eat; break; }
+    }
+  }
+
+  // One tick each second
+  function tick() {
+    if (!T || !open31 || S.paused || S.lost || document.hidden) return;
+    Object.keys(S.wait).forEach(k => { if (S.wait[k] > 0) S.wait[k]--; });
+    const every = S.level >= 39 ? 10 : 15;   // coins come faster in the last two levels
+    S.cells.forEach(cell => {
+      if (!cell || cell.kind !== 'tree') return;
+      cell.age++;
+      // a mango or coin left for 2 seconds is lost
+      if (cell.mango) cell.mango--;
+      if (cell.coin) cell.coin--;
+      if (cell.age % 5 === 0) cell.mango = 2;
+      if (cell.age % every === 0) cell.coin = 2;
+    });
+    if (S.cells.some(c => c && c.kind === 'magnet')) {
+      S.cells.forEach(cell => {
+        if (cell && cell.coin) { S.coins++; cell.coin = 0; }
+      });
+      if (S.coins >= 10) S.called = true;
+    }
+    S.animals.forEach(walk);
+    checkAnimals();
+    // an animal that leaves after eating ends the game; otherwise it comes back later
+    const gone = S.animals.filter(a => a.x > 4);
+    if (gone.some(a => a.ate) && !S.won) lose();
+    gone.forEach(a => { if (!S.lost) S.queue.push({ type: a.type, in: 8 }); });
+    S.animals = S.animals.filter(a => a.x <= 4);
+    if (S.called && !S.lost) {
+      S.queue.forEach(q => q.in--);
+      S.queue.filter(q => q.in <= 0).forEach(q => { S.animals.push(newAnimal(q.type)); beep(1800, 0.15); });
+      S.queue = S.queue.filter(q => q.in > 0);
+    }
+    // bombs: count down, explode, then clear. Trees are not harmed.
+    S.bombs.forEach((fuse, i) => {
+      if (fuse === null) return;
+      if (fuse === 0) { S.bombs[i] = null; return; }
+      if (--S.bombs[i] > 0) return;
+      beep(200, 0.5);
+      S.animals.forEach(a => { if (Math.abs(col(i) - a.x) <= 1.2 && Math.abs(row(i) - a.y) <= 1) a.hp--; });
+      removeDead();
+    });
+    checkWin();
+    save(); render();
+  }
+
+  const shown = {};   // one element for each animal on the field
+  function drawAnimals() {
+    const alive = new Set(S.animals.map(a => String(a.id)));
+    Object.keys(shown).forEach(id => { if (!alive.has(id)) { shown[id].remove(); delete shown[id]; } });
+    S.animals.forEach(a => {
+      let el = shown[a.id];
+      if (!el) {
+        el = shown[a.id] = document.createElement('div');
+        el.style.width = kinds[a.type].width + '%';
+        el.innerHTML = $('t-' + a.type).innerHTML;
+        $('zoo').appendChild(el);
+      }
+      el.className = 'animal' + (a.eat ? ' eating' : '');
+      el.style.left = (a.x + 0.5) * 25 + '%';
+      el.style.top = (a.y + 0.5) * 20 + '%';
+    });
+  }
+
+  // Field cells are built once; only their contents change
+  for (let i = 0; i < 20; i++) {
+    const el = document.createElement('div');
+    el.className = 'cell'; el.dataset.i = i;
+    el.innerHTML = '<span></span><i></i><u></u><button class="drop mango"></button><button class="drop coin"></button>';
+    el.querySelector('.mango').onclick = () => collect(i, 'mango');
+    el.querySelector('.coin').onclick = () => collect(i, 'coin');
+    $('field').appendChild(el);
+  }
+
+  let T = null;   // words of the chosen language
+  const t = (key, values = {}) => Object.entries(values).reduce((text, [k, v]) => text.replace('{' + k + '}', v), T[key]);
+
+  function render() {
+    if (!T) return;
+    $('mangoes').textContent = S.mangoes;
+    $('coins').textContent = S.coins;
+    Object.keys(items).forEach(k => {
+      const it = items[k], el = $('item-' + k);
+      const note = S.coins < it.cost ? t('coinsNeed', { n: it.cost }) : S.wait[k] ? t('sec', { n: S.wait[k] }) : it.cost ? t('coins', { n: it.cost }) : t('free');
+      el.className = 'item' + (ready(k) ? '' : ' off');
+      el.hidden = k === 'magnet' && S.level < 33;
+      el.innerHTML = '<b>' + it.icon + '</b>' + t(k) + '<small>' + note + '</small>';
+    });
+    S.cells.forEach((cell, i) => {
+      const el = $('field').children[i];
+      el.querySelector('span').textContent = cell ? items[cell.kind].icon : '';
+      el.querySelector('u').textContent = S.traps[i] ? '🪤' : '';
+      el.querySelector('i').textContent = S.bombs[i] === null ? '' : S.bombs[i] === 0 ? '💥' : '💣';
+      const mango = el.querySelector('.mango'), coin = el.querySelector('.coin');
+      mango.hidden = !(cell && cell.mango);
+      coin.hidden = !(cell && cell.coin);
+      if (cell && cell.mango) mango.textContent = '🥭';
+      if (cell && cell.coin) coin.textContent = '🪙';
+    });
+    $('pick').value = S.level;
+    Array.from($('pick').children).forEach(o => { o.disabled = Number(o.value) > highest(); });
+    $('rows').innerHTML = Object.keys(goals).map(Number)
+      .filter(n => P.scores[40] !== undefined || n === S.level)   // all rows only after level 40
+      .map(n => '<tr><td>' + n + '</td><td>' + goals[n] + '</td><td>' + (P.scores[n] ?? '-') + '</td></tr>').join('');
+    $('lock').hidden = open31;
+    $('lock').textContent = t('locked');
+    ['tray', 'wrap'].forEach(id => { $(id).hidden = !open31; });
+    $('next').hidden = !(S.won && S.level < 40);
+    drawAnimals();
+    $('goal').textContent = goals[S.level];
+    $('tries').textContent = 3 - S.tries;
+    $('retry').hidden = !S.lost;
+    $('banner').hidden = !(S.won || S.lost);
+    $('banner').textContent = S.lost ? '💀 ' + t('gameover') : '🏆 ' + t('win');
+    $('banner').style.background = S.lost ? '#c62828' : '#2e7d32';
+    $('retry').textContent = t(S.tries >= 3 ? 'from31' : 'retry');
+    $('pause').textContent = t(S.paused ? 'resume' : 'pause');
+    const left = S.animals.length + S.queue.length;
+    const eating = S.animals.find(a => a.eat);
+    $('msg').textContent = S.paused ? t('paused')
+      : S.lost && S.tries >= 3 ? t('lost3')
+      : S.lost ? t(S.gaveUp ? 'gaveUp' : 'lost', { n: 3 - S.tries })
+      : S.won ? t('pass', { n: S.level })
+      : eating ? t('eating', { name: t(eating.type), n: eating.eat })
+      : S.animals.length ? t('coming', { n: left })
+      : S.level === 31 ? t('start31', { n: goals[31] })
+      : left ? t('goal', { goal: goals[S.level], n: left }) + (S.called ? '' : ' ' + t('needCoins'))
+      : t('clear');
+  }
+
+  function chooseScreen() {
+    T = null;   // the game waits while the language is being chosen
+    $('game').hidden = true;
+    $('langScreen').hidden = false;
+  }
+  async function setLanguage(name) {
+    try {
+      const response = await fetch('farm-' + name + '.json');
+      if (!response.ok) throw new Error(response.status);
+      T = await response.json();
+    } catch (e) { chooseScreen(); return; }
+    try { localStorage.setItem('gameLanguage', name); } catch (e) {}
+    document.documentElement.lang = { tamil: 'ta', hindi: 'hi', english: 'en' }[name];
+    document.title = t('title');
+    document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+    $('changeLang').textContent = '🌐 ' + t('language');
+    $('langScreen').hidden = true;
+    $('game').hidden = false;
+    render();
+  }
+  document.querySelectorAll('[data-lang]').forEach(b => { b.onclick = () => setLanguage(b.dataset.lang); });
+  $('changeLang').onclick = chooseScreen;
+
+  $('pause').onclick = () => { S.paused = !S.paused; save(); render(); };
+  $('restart').onclick = () => {
+    if (S.lost) return;
+    if (S.called && !S.won && S.queue.length + S.animals.length) {
+      lose(); S.gaveUp = true;   // giving up an attack costs a try
+      save(); render(); return;
+    }
+    S = fresh(S.level, S.tries); save(); render();
+  };
+  $('retry').onclick = () => { S = S.tries >= 3 ? fresh(31) : fresh(S.level, S.tries); save(); render(); };
+  for (let n = 31; n <= 40; n++) {
+    const o = document.createElement('option');
+    o.value = n; o.textContent = n;
+    $('pick').appendChild(o);
+  }
+  $('pick').onchange = () => {
+    const n = Number($('pick').value);
+    if (n <= highest()) S = fresh(n);
+    save(); render();
+  };
+  $('next').onclick = () => { S = fresh(S.level + 1); save(); render(); };
+  setInterval(tick, 1000);
+  let saved = null;
+  try { saved = localStorage.getItem('gameLanguage'); } catch (e) {}
+  if (saved) setLanguage(saved); else chooseScreen();
+</script>
+</body>
+</html>

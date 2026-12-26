@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tap and Spin</title>
+<meta name="claude:search" content="A thirty-level game: tap a moving dot, spin a wheel, then catch fish, crabs, prawns and shells. Each level needs a minimum score and allows three tries.">
+<style>
+  body{margin:0;padding:16px;font-family:system-ui,sans-serif;background:#fff;color:#222;text-align:center;touch-action:manipulation}
+  button{font-size:18px;padding:12px 32px}
+  #area{position:relative;height:55vh;border:2px solid #ccc;border-radius:12px;overflow:hidden;margin-bottom:12px}
+  #dot{display:none;position:absolute;width:60px;height:60px;border-radius:50%;background:tomato;border:0;padding:0}
+  #box{position:relative;width:min(80vw,300px);margin:20px auto}
+  #wheel{width:100%;display:block;transition:transform 2s cubic-bezier(.15,.8,.25,1)}
+  table{margin:0 auto 12px;border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 10px}tr.now{background:#ffeaa7}
+  button.small{font-size:14px;padding:6px 12px}#map button{font-size:14px;padding:8px 10px;margin:3px}
+  #pin{position:absolute;top:-12px;left:50%;margin-left:-12px;border:12px solid transparent;border-top:24px solid #222;z-index:1}
+</style>
+</head>
+<body>
+<div id="langScreen" hidden>
+  <h2>Select language<br>மொழியைத் தேர்ந்தெடுக்கவும்<br>भाषा चुनें</h2>
+  <p><button data-lang="tamil">தமிழ்</button> <button data-lang="english">English</button> <button data-lang="hindi">हिन्दी</button></p>
+</div>
+<div id="gameRoot" hidden>
+<p><button id="changeLang" class="small">🌐</button></p>
+<h2 data-t="title"></h2>
+<p><span data-t="tries"></span>: <b id="tries">3</b> <button id="mute" class="small"></button></p>
+<table>
+  <tr><th data-t="level"></th><th data-t="target"></th><th data-t="score"></th><th data-t="best"></th></tr>
+  <tr id="r1"><td>1 Dot</td><td>15</td><td></td><td></td></tr>
+  <tr id="r2"><td>2 Spin</td><td>240</td><td></td><td></td></tr>
+  <tr id="r3"><td>3 Fish</td><td>40</td><td></td><td></td></tr>
+  <tr id="r4"><td>4 Crab</td><td>20</td><td></td><td></td></tr>
+  <tr id="r5"><td>5 Prawn</td><td>20</td><td></td><td></td></tr>
+  <tr id="r6"><td>6 Any</td><td>25</td><td></td><td></td></tr>
+  <tr id="r7"><td>7 Fish only</td><td>10</td><td></td><td></td></tr>
+  <tr id="r8"><td>8 Prawn only</td><td>10</td><td></td><td></td></tr>
+  <tr id="r9"><td>9 Crab only</td><td>10</td><td></td><td></td></tr>
+  <tr id="r10"><td>10 Shell</td><td>10</td><td></td><td></td></tr>
+  <tr id="r11"><td>11 Fish</td><td>10</td><td></td><td></td></tr>
+  <tr id="r12"><td>12 Crab</td><td>10</td><td></td><td></td></tr>
+  <tr id="r13"><td>13 Prawn</td><td>10</td><td></td><td></td></tr>
+  <tr id="r14"><td>14 Shell</td><td>10</td><td></td><td></td></tr>
+  <tr id="r15"><td>15 Any</td><td>20</td><td></td><td></td></tr>
+  <tr id="r16"><td>16 Fish</td><td>12</td><td></td><td></td></tr>
+  <tr id="r17"><td>17 Crab</td><td>12</td><td></td><td></td></tr>
+  <tr id="r18"><td>18 Prawn</td><td>12</td><td></td><td></td></tr>
+  <tr id="r19"><td>19 Shell</td><td>12</td><td></td><td></td></tr>
+  <tr id="r20"><td>20 Any</td><td>30</td><td></td><td></td></tr>
+  <tr id="r21"><td>21 Red Fish</td><td>10</td><td></td><td></td></tr>
+  <tr id="r22"><td>22 Blue Crab</td><td>10</td><td></td><td></td></tr>
+  <tr id="r23"><td>23 Green Prawn</td><td>10</td><td></td><td></td></tr>
+  <tr id="r24"><td>24 Yellow Shell</td><td>10</td><td></td><td></td></tr>
+  <tr id="r25"><td>25 All Red</td><td>12</td><td></td><td></td></tr>
+  <tr id="r26"><td>26 Yellow Fish</td><td>12</td><td></td><td></td></tr>
+  <tr id="r27"><td>27 Green Crab</td><td>12</td><td></td><td></td></tr>
+  <tr id="r28"><td>28 Purple Prawn</td><td>12</td><td></td><td></td></tr>
+  <tr id="r29"><td>29 Red Shell</td><td>12</td><td></td><td></td></tr>
+  <tr id="r30"><td>30 All Blue</td><td>20</td><td></td><td></td></tr>
+</table>
+
+<section id="tapView" hidden>
+  <p><span data-t="time"></span>: <b id="time">10</b> | <span data-t="taps"></span>: <b id="taps">0</b></p>
+  <div id="area"><button id="dot" aria-label="dot"></button></div>
+  <button id="start" data-t="start"></button>
+  <button id="pauseDot" hidden></button>
+</section>
+
+<section id="spinView" hidden>
+  <p><span data-t="spinsLeft"></span>: <b id="left">0</b> | <span data-t="score"></span>: <b id="score">0</b></p>
+  <div id="box"><div id="pin"></div><canvas id="wheel" width="320" height="320"></canvas></div>
+  <button id="spin">Spin</button>
+</section>
+
+<section id="fishView" hidden>
+  <p><span data-t="time"></span>: <b id="sec">0</b> | <span id="what"></span>: <b id="fish">0</b></p>
+  <canvas id="pond" width="320" height="400" style="width:min(100%,360px);border-radius:12px;touch-action:none"></canvas><br>
+  <button id="go"></button>
+  <button id="pauseFish" hidden></button>
+  <button id="back" class="small" data-t="back" hidden></button>
+</section>
+
+<section id="doneView" hidden>
+  <h3 data-t="allDone"></h3>
+  <p><a href="farm.html"><button data-t="continue31"></button></a></p>
+  <button id="again" data-t="again"></button>
+</section>
+
+<p id="msg" aria-live="polite"></p>
+
+<details id="mapBox"><summary data-t="map"></summary><div id="map"></div></details>
+
+<p><a href="how-to-play.html" data-t="howto"></a> | <a href="about.html" data-t="about"></a> | <a href="privacy.html" data-t="privacy"></a></p>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const values = [10, 50, 20, 100, 0, 30, 70, 5];
+  const colors = ['#ff7675','#74b9ff','#55efc4','#ffeaa7','#dfe6e9','#a29bfe','#fab1a0','#81ecec'];
+  const slice = 360 / values.length;
+  const target = [15, 240, 40, 20, 20, 25, 10, 10, 10, 10, 10, 10, 10, 10, 20, 12, 12, 12, 12, 30, 10, 10, 10, 10, 12, 12, 12, 12, 12, 20];
+  // Catching levels: what swims (with depth), and what may be caught
+  const levels = {
+    3: { name: 'Fish', catch: ['fish'], swim: { fish: [150, 195, 240, 285, 330, 375] } },
+    4: { name: 'Crabs', catch: ['crab'], swim: { fish: [160, 240], crab: [300, 325, 350, 378] } },
+    5: { name: 'Prawns', catch: ['prawn'], swim: { crab: [180, 250], prawn: [300, 325, 350, 378] } },
+    6: { name: 'Catch', catch: ['fish', 'crab', 'prawn'], swim: { fish: [160, 220], prawn: [280, 320], crab: [350, 378] } },
+    7: { name: 'Fish', catch: ['fish'], swim: { fish: [165, 235, 305, 375], prawn: [270], crab: [340] } },
+    8: { name: 'Prawns', catch: ['prawn'], swim: { prawn: [165, 235, 305, 375], fish: [200], crab: [340] } },
+    9: { name: 'Crabs', catch: ['crab'], swim: { crab: [165, 235, 305, 375], fish: [200], prawn: [340] } },
+    10: { name: 'Shells', catch: ['shell'], swim: { shell: [280, 310, 335, 355, 378] } },
+    // Levels 11-20 are the easy set: slower, with at most one thing to avoid
+    11: { name: 'Fish', catch: ['fish'], swim: { fish: [170, 240, 310, 375] } },
+    12: { name: 'Crabs', catch: ['crab'], swim: { crab: [280, 320, 350, 378] } },
+    13: { name: 'Prawns', catch: ['prawn'], swim: { prawn: [280, 320, 350, 378] } },
+    14: { name: 'Shells', catch: ['shell'], swim: { shell: [300, 330, 355, 378] } },
+    15: { name: 'Catch', catch: ['fish', 'crab', 'prawn'], swim: { fish: [160, 220], prawn: [280, 320], crab: [350, 378] } },
+    16: { name: 'Fish', catch: ['fish'], swim: { fish: [170, 240, 310, 375], crab: [275] } },
+    17: { name: 'Crabs', catch: ['crab'], swim: { crab: [280, 320, 350, 378], fish: [190] } },
+    18: { name: 'Prawns', catch: ['prawn'], swim: { prawn: [280, 320, 350, 378], fish: [190] } },
+    19: { name: 'Shells', catch: ['shell'], swim: { shell: [300, 330, 355, 378], crab: [220] } },
+    20: { name: 'Catch', catch: ['fish', 'crab', 'prawn'], swim: { fish: [160, 220], prawn: [280, 320], crab: [350, 378] } },
+    // Levels 21-30: only the named colour counts
+    21: {"name": "Red Fish", "catch": ["fish:red"], "swim": {"fish:red": [170, 240, 310, 375], "fish:green": [210]}, "say": "Sivappu Meen mattum. Vera color pattaa OUT!"},
+    22: {"name": "Blue Crab", "catch": ["crab:blue"], "swim": {"crab:blue": [280, 320, 350, 378], "crab:yellow": [210]}, "say": "Neelam Nandu mattum. Vera color pattaa OUT!"},
+    23: {"name": "Green Prawn", "catch": ["prawn:green"], "swim": {"prawn:green": [280, 320, 350, 378], "prawn:red": [210]}, "say": "Pachai Eral mattum. Vera color pattaa OUT!"},
+    24: {"name": "Yellow Shell", "catch": ["shell:yellow"], "swim": {"shell:yellow": [300, 330, 355, 378], "shell:purple": [210]}, "say": "Manjal Sippi mattum. Vera color pattaa OUT!"},
+    25: {"name": "All Red", "catch": ["fish:red", "crab:red", "prawn:red"], "swim": {"fish:red": [240, 300], "crab:red": [350, 378], "prawn:red": [325], "fish:green": [180]}, "say": "Sivappu color edhu venum-naalum. Vera color pattaa OUT!"},
+    26: {"name": "Yellow Fish", "catch": ["fish:yellow"], "swim": {"fish:yellow": [170, 240, 310, 375], "fish:blue": [210]}, "say": "Manjal Meen mattum. Vera color pattaa OUT!"},
+    27: {"name": "Green Crab", "catch": ["crab:green"], "swim": {"crab:green": [280, 320, 350, 378], "crab:red": [210]}, "say": "Pachai Nandu mattum. Vera color pattaa OUT!"},
+    28: {"name": "Purple Prawn", "catch": ["prawn:purple"], "swim": {"prawn:purple": [280, 320, 350, 378], "prawn:yellow": [210]}, "say": "Oodha Eral mattum. Vera color pattaa OUT!"},
+    29: {"name": "Red Shell", "catch": ["shell:red"], "swim": {"shell:red": [300, 330, 355, 378], "shell:blue": [210]}, "say": "Sivappu Sippi mattum. Vera color pattaa OUT!"},
+    30: {"name": "All Blue", "catch": ["fish:blue", "crab:blue", "prawn:blue"], "swim": {"fish:blue": [240, 300], "crab:blue": [350, 378], "prawn:blue": [325], "fish:yellow": [180]}, "say": "Neelam color edhu venum-naalum. Vera color pattaa OUT!"}
+  };
+  const pond = $('pond').getContext('2d');
+  let angle = 0, time = 10, taps = 0, timer, fishTimer, frame, hook = null, swimmers = [];
+
+  // Everything here is saved, so a refresh shows the same scores
+  const fresh = () => ({ stage: 1, playing: false, left: 0, score: 0, spins: 0, secs: 0, count: 0, tries: 0, replay: 0, paused: false, scores: Array(30).fill(null) });
+  let S = fresh(), best = Array(30).fill(0);
+  try {
+    S = Object.assign(S, JSON.parse(localStorage.getItem('tapSpinLevels')) || {});
+    best = JSON.parse(localStorage.getItem('tapSpinBestScores')) || best;
+  } catch (e) {}
+
+  function save() {
+    try {
+      localStorage.setItem('tapSpinLevels', JSON.stringify(S));
+      localStorage.setItem('tapSpinBestScores', JSON.stringify(best));
+    } catch (e) {}
+  }
+
+  // Pass moves on. The third miss in a level sends the player back to level 1.
+  function result(value, passed) {
+    const i = S.stage - 1;
+    S.scores[i] = value;
+    let outcome = 'retry';
+    if (passed) {
+      best[i] = Math.max(best[i] || 0, value); S.stage++; S.tries = 0; outcome = 'pass';
+    } else if (++S.tries >= 3) {
+      const start = Math.floor((S.stage - 1) / 10) * 10 + 1, kept = S.scores.slice(0, start - 1);
+      S = fresh(); outcome = 'over';
+      S.stage = start; S.scores.splice(0, kept.length, ...kept);
+    }
+    save();
+    return outcome;
+  }
+  let W = null;   // words of the chosen language
+  const tr = (key, values = {}) => Object.entries(values).reduce((text, [k, v]) => text.replace('{' + k + '}', v), W[key]);
+  const nameOf = key => key.split(':').reverse().map(part => tr(part)).join(' ');
+  function levelName(n) {
+    if (n === 1) return tr('dot');
+    if (n === 2) return tr('spin');
+    const list = levels[n].catch;
+    if (list.length === 1) return nameOf(list[0]);
+    const colour = list[0].split(':')[1];
+    return colour ? tr(colour) + ' (' + tr('any') + ')' : tr('any');
+  }
+  function goalText() {
+    const n = S.stage;
+    if (n === 1) return tr('goal1', { n: target[0] });
+    if (n === 2) return tr('goal2', { n: target[1] });
+    const L = levels[n];
+    if (!L) return tr('allDone');
+    const bad = [...new Set(Object.keys(L.swim).filter(k => !L.catch.includes(k)).map(k => k.includes(':') ? tr('otherColour') : tr(k)))];
+    return tr('goal', { level: n, sec: roundTime(), n: target[n - 1], what: levelName(n) }) + (bad.length ? ' ' + tr('avoid', { bad: bad.join(', ') }) : '');
+  }
+  const gameOver = () => tr('gameOver', { n: S.stage });
+  const triesLeft = () => ' ' + tr('triesLeft', { n: 3 - S.tries });
+
+  // Sound
+  let muted = false, audio = null;
+  try { muted = localStorage.getItem('tapSpinMuted') === 'yes'; } catch (e) {}
+  function beep(freq, length = 0.1, delay = 0) {
+    if (muted) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      audio.resume();
+      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + delay;
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.15, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + length);
+      o.connect(g); g.connect(audio.destination);
+      o.start(t); o.stop(t + length);
+    } catch (e) {}
+  }
+  // Explosion: a burst of fading noise
+  function boom() {
+    if (muted) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      audio.resume();
+      const buffer = audio.createBuffer(1, audio.sampleRate * 0.6, audio.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2);
+      const source = audio.createBufferSource(), gain = audio.createGain();
+      source.buffer = buffer;
+      gain.gain.value = 0.6;
+      source.connect(gain); gain.connect(audio.destination);
+      source.start();
+    } catch (e) {}
+  }
+  const sounds = {
+    boom,
+    tap: () => beep(660, 0.05), catch: () => beep(880), bonus: () => { beep(900); beep(1300, 0.15, 0.1); },
+    out: () => { beep(440, 0.2); beep(300, 0.4, 0.2); }, fail: () => { beep(330, 0.2); beep(220, 0.3, 0.2); },
+    pass: () => [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.18, i * 0.12))
+  };
+  function muteLabel() { $('mute').textContent = tr(muted ? 'soundOff' : 'soundOn'); }
+  $('mute').onclick = () => {
+    muted = !muted;
+    try { localStorage.setItem('tapSpinMuted', muted ? 'yes' : 'no'); } catch (e) {}
+    muteLabel();
+  };
+
+  // 1 star for the target, 2 for one and a half times, 3 for double
+  function stars(i) {
+    const b = best[i] || 0, t = target[i];
+    return '\u2605'.repeat(b >= t * 2 ? 3 : b >= t * 1.5 ? 2 : b >= t ? 1 : 0);
+  }
+
+  // Replay any passed catching level without touching tries or progress
+  function buildMap() {
+    $('map').innerHTML = '';
+    for (let n = 3; n <= 30; n++) {
+      if (!best[n - 1]) continue;
+      const b = document.createElement('button');
+      b.textContent = n + ' ' + stars(n - 1);
+      b.onclick = () => {
+        if (S.playing || $('start').disabled || $('spin').disabled) return;
+        S.replay = S.replay || S.stage;
+        S.stage = n;
+        save(); $('mapBox').open = false; show(tr('replay', { n }));
+      };
+      $('map').appendChild(b);
+    }
+  }
+  $('back').onclick = () => { S.stage = S.replay; S.replay = 0; save(); show(); };
+
+  function table() {
+    $('tries').textContent = 3 - S.tries;
+    for (let i = 0; i < 30; i++) {
+      const row = $('r' + (i + 1));
+      row.cells[0].textContent = (i + 1) + ' ' + levelName(i + 1);
+      row.className = S.stage === i + 1 ? 'now' : '';
+      row.hidden = S.stage <= 30 && S.stage !== i + 1; // all rows only at the end
+      row.cells[2].textContent = S.scores[i] == null ? '-' : S.scores[i] + (S.stage > i + 1 ? ' \u2714' : '');
+      row.cells[3].textContent = (best[i] || 0) + ' ' + stars(i);
+    }
+  }
+
+  function show(message) {
+    table();
+    buildMap();
+    if (S.stage === 31) { try { localStorage.setItem('unlock31', 'yes'); } catch (e) {} }
+    muteLabel();
+    $('tapView').hidden = S.stage !== 1;
+    $('spinView').hidden = S.stage !== 2;
+    $('fishView').hidden = !levels[S.stage];
+    $('doneView').hidden = S.stage !== 31;
+    if (S.stage === 2) {
+      $('left').textContent = S.left;
+      $('score').textContent = S.score;
+      $('spin').textContent = tr(S.left ? 'spin' : 'retry2');
+    }
+    if (levels[S.stage]) {
+      $('what').textContent = levelName(S.stage);
+      $('sec').textContent = S.playing ? S.secs : roundTime();
+      $('fish').textContent = S.playing ? S.count : 0;
+      $('go').hidden = S.playing;
+      $('pauseFish').hidden = !S.playing;
+      $('pauseFish').textContent = tr(S.paused ? 'resume' : 'pause');
+      $('back').hidden = S.playing || !S.replay;
+      $('go').textContent = tr('startLevel', { n: S.stage });
+      if (!S.playing) { swimmers = []; hook = null; draw(); }
+    }
+    $('msg').textContent = message || goalText();
+  }
+
+  const c = $('wheel').getContext('2d');
+  values.forEach((v, i) => {
+    const s = (i * slice - 90) * Math.PI / 180;
+    const e = s + slice * Math.PI / 180;
+    c.beginPath(); c.moveTo(160, 160); c.arc(160, 160, 158, s, e);
+    c.fillStyle = colors[i]; c.fill();
+    c.save(); c.translate(160, 160); c.rotate((s + e) / 2);
+    c.fillStyle = '#222'; c.font = 'bold 20px system-ui'; c.textAlign = 'right';
+    c.fillText(v, 140, 7); c.restore();
+  });
+
+  function move() {
+    $('dot').style.left = Math.random() * ($('area').clientWidth - 60) + 'px';
+    $('dot').style.top = Math.random() * ($('area').clientHeight - 60) + 'px';
+  }
+
+  // Level 1
+  let dotPaused = false;
+  $('dot').onclick = () => {
+    $('taps').textContent = ++taps;
+    sounds.tap();
+    move();
+  };
+  $('pauseDot').onclick = () => {
+    dotPaused = !dotPaused;
+    $('dot').style.display = dotPaused ? 'none' : 'block';
+    $('pauseDot').textContent = tr(dotPaused ? 'resume' : 'pause');
+  };
+
+  $('start').onclick = () => {
+    taps = 0; time = 10;
+    $('taps').textContent = 0;
+    $('time').textContent = 10;
+    $('start').disabled = true;
+    dotPaused = false;
+    $('pauseDot').hidden = false;
+    $('pauseDot').textContent = tr('pause');
+    $('msg').textContent = tr('go');
+    S.dotRunning = true; save();   // a refresh now counts as a try
+    $('dot').style.display = 'block';
+    move();
+    timer = setInterval(() => {
+      if (dotPaused) return;
+      $('time').textContent = --time;
+      if (time > 0) return;
+      clearInterval(timer);
+      $('dot').style.display = 'none';
+      $('start').disabled = false;
+      $('pauseDot').hidden = true;
+      S.dotRunning = false;
+      const outcome = result(taps, taps >= target[0]);
+      if (outcome === 'pass') { S.left = S.spins = taps; S.score = 0; save(); }
+      sounds[outcome === 'pass' ? 'pass' : 'fail']();
+      show(outcome === 'pass' ? tr('pass1', { n: taps })
+        : outcome === 'over' ? gameOver() : tr('fail1', { n: taps, need: target[0] }) + triesLeft());
+    }, 1000);
+  };
+
+  // Level 2
+  $('spin').onclick = () => {
+    if (S.left === 0) { S.left = S.spins; S.score = 0; save(); show(); return; }
+    $('spin').disabled = true;
+    const i = Math.floor(Math.random() * values.length);
+    const stop = (360 - (i * slice + slice / 2)) % 360;
+    angle += 1440 + (stop - angle % 360 + 360) % 360;
+    $('wheel').style.transform = `rotate(${angle}deg)`;
+    S.left--; S.score += values[i];
+    const total = S.score, left = S.left;
+    let outcome = '';
+    if (left === 0) outcome = result(total, total >= target[1]);
+    save();
+    setTimeout(() => {
+      $('spin').disabled = false;
+      if (left) { sounds.tap(); show(tr('points', { n: values[i] })); return; }
+      sounds[outcome === 'pass' ? 'pass' : 'fail']();
+      show(outcome === 'pass' ? tr('pass2', { n: total })
+        : outcome === 'over' ? gameOver() : tr('fail2', { n: total, need: target[1] }) + triesLeft());
+    }, 2100);
+  };
+
+  // Level 3 and 4
+  // Fishing seconds for level 3 depend on the spin total
+  function fishingTime(total) {
+    if (total <= 240) return Math.round(total / 2);
+    if (total <= 500) return 150;
+    if (total <= 1200) return 180;
+    return 210;
+  }
+  function roundTime() {
+    if (S.stage === 3) return fishingTime(S.scores[1] || 240);
+    return S.stage === 10 ? 30 : 60;
+  }
+
+  function newFish(y, kind, colour) {
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    return { kind, colour, x: Math.random() * 320, y, homeY: y, v: dir * (kind === 'shell' ? 15 : 40 + Math.random() * 60) * (S.stage > 10 ? 0.5 : 1) };
+  }
+
+  const hardLevels = [4, 5, 6, 10, 30];
+  let bonusWait = 0;
+  function startRound() {
+    swimmers = Object.entries(levels[S.stage].swim)
+      .flatMap(([key, depths]) => depths.map(y => newFish(y, ...key.split(':'))));
+    hook = null;
+    bonusWait = 0;
+    show();
+    if (S.paused) draw(); else run();
+  }
+
+  // Every 6 seconds a new bonus item. The easy levels 11-20 get no bomb.
+  function addBonus() {
+    const kinds = ['gold'];
+    if (hardLevels.includes(S.stage)) kinds.push('clock');
+    if (S.stage <= 10 || S.stage > 20) kinds.push('bomb');
+    const item = newFish(160 + Math.random() * 170, kinds[Math.floor(Math.random() * kinds.length)]);
+    item.bonus = true;
+    swimmers = swimmers.filter(f => !f.bonus || f.caught).concat(item);
+  }
+
+  function run() {
+    let last = performance.now();
+    function loop(now) {
+      let dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      // small steps so a fast hook cannot jump over a catch
+      while (dt > 0 && S.playing) { update(Math.min(dt, 0.01)); dt -= 0.01; }
+      if (!S.playing) return;
+      draw();
+      frame = requestAnimationFrame(loop);
+    }
+    frame = requestAnimationFrame(loop);
+    fishTimer = setInterval(() => {
+      S.secs--;
+      $('sec').textContent = S.secs;
+      save();
+      if (S.secs <= 0) { endRound(false); return; }
+      if (++bonusWait % 6 === 0) addBonus();
+    }, 1000);
+  }
+
+  $('pauseFish').onclick = () => {
+    if (!S.playing) return;
+    S.paused = !S.paused;
+    save();
+    $('pauseFish').textContent = tr(S.paused ? 'resume' : 'pause');
+    if (S.paused) { clearInterval(fishTimer); cancelAnimationFrame(frame); draw(); }
+    else run();
+  };
+
+  function endRound(out, bomb) {
+    clearInterval(fishTimer); cancelAnimationFrame(frame);
+    const level = S.stage, count = S.count, need = target[level - 1];
+    const passed = count >= need; // once the target is reached, OUT only ends the round
+    S.playing = false;
+    S.paused = false;
+    sounds[bomb ? 'boom' : out ? 'out' : passed ? 'pass' : 'fail']();
+    const why = !out ? tr('timeOver') + (passed ? '' : ' ' + tr('need', { n: need }))
+      : tr(bomb ? 'bombHit' : 'wrongHit') + ' ' + tr(passed ? 'butTarget' : 'out');
+    if (S.replay) {
+      if (passed) best[level - 1] = Math.max(best[level - 1] || 0, count);
+      S.stage = S.replay;
+      S.replay = 0;
+      save();
+      show(tr('practice', { n: level }) + ' ' + why + ' ' + tr('scored', { n: count }));
+      return;
+    }
+    const outcome = result(count, passed);
+    const what = why + ' ' + tr('scored', { n: count });
+    show(outcome === 'pass' ? (out ? why + ' ' : '') + tr('passed', { n: level }) + ' ' + tr('scored', { n: count }) + ' ' + stars(level - 1)
+      : outcome === 'over' ? what + ' ' + gameOver() : what + triesLeft());
+  }
+
+  $('go').onclick = () => {
+    S.secs = roundTime(); S.count = 0; S.playing = true; S.paused = false;
+    save();
+    sounds.tap();
+    startRound();
+  };
+
+  function update(dt) {
+    swimmers.forEach(f => {
+      if (f.caught) return;
+      f.x += f.v * dt;
+      if (f.x > 340) f.x = -20;
+      if (f.x < -20) f.x = 340;
+    });
+    if (!hook) return;
+    hook.y += (hook.up ? -700 : 550) * dt;
+    if (!hook.up) {
+      const f = swimmers.find(f => Math.abs(f.x - hook.x) < 18 && Math.abs(f.y - hook.y) < 12);
+      if (f && f.kind === 'bomb') { endRound(true, true); return; }
+      if (f && !f.bonus && !levels[S.stage].catch.includes(f.colour ? f.kind + ':' + f.colour : f.kind)) { endRound(true); return; }
+      if (f) { f.caught = true; hook.fish = f; hook.up = true; }
+      else if (hook.y > 390) hook.up = true;
+    }
+    if (hook.fish) { hook.fish.x = hook.x; hook.fish.y = hook.y + 8; }
+    if (hook.up && hook.y <= 70) {
+      const got = hook.fish;
+      if (got) {
+        if (got.bonus) {
+          if (got.kind === 'gold') S.count += 5; else S.secs += 5;
+          swimmers = swimmers.filter(f => f !== got);
+          sounds.bonus();
+        } else {
+          S.count++;
+          swimmers[swimmers.indexOf(got)] = newFish(got.homeY, got.kind, got.colour);
+          sounds.catch();
+        }
+        $('fish').textContent = S.count;
+        $('sec').textContent = S.secs;
+        save();
+      }
+      hook = null;
+    }
+  }
+
+  const paint = { red: '#d63031', blue: '#1e2a78', green: '#00a651', yellow: '#ffe000', purple: '#8e44ad' };
+
+  function draw() {
+    pond.fillStyle = '#dff3ff'; pond.fillRect(0, 0, 320, 100);
+    pond.fillStyle = '#4aa3df'; pond.fillRect(0, 100, 320, 300);
+    const x = hook ? hook.x : 160;
+    pond.fillStyle = '#8d5a2b'; pond.fillRect(x - 40, 82, 80, 18);
+    pond.strokeStyle = '#222'; pond.lineWidth = 2;
+    pond.beginPath(); pond.moveTo(x - 20, 82); pond.lineTo(x, 55);
+    pond.lineTo(x, hook ? hook.y : 80); pond.stroke();
+    if (S.paused) {
+      pond.fillStyle = '#fff'; pond.font = 'bold 32px system-ui'; pond.textAlign = 'center';
+      pond.fillText(tr('paused'), 160, 250);
+      return;
+    }
+    swimmers.forEach(f => {
+      if (f.bonus) {
+        pond.font = 'bold 13px system-ui'; pond.textAlign = 'center';
+        pond.beginPath();
+        if (f.kind === 'bomb') {
+          pond.fillStyle = '#111'; pond.arc(f.x, f.y, 12, 0, Math.PI * 2); pond.fill();
+          pond.strokeStyle = '#ff3b30'; pond.lineWidth = 3;
+          pond.beginPath(); pond.moveTo(f.x + 6, f.y - 10); pond.lineTo(f.x + 14, f.y - 18); pond.stroke();
+          return;
+        }
+        if (f.kind === 'clock') {
+          pond.fillStyle = '#fff'; pond.arc(f.x, f.y, 12, 0, Math.PI * 2); pond.fill();
+          pond.strokeStyle = '#222'; pond.lineWidth = 2; pond.stroke();
+          pond.beginPath(); pond.moveTo(f.x, f.y - 8); pond.lineTo(f.x, f.y); pond.lineTo(f.x + 6, f.y); pond.stroke();
+          pond.fillStyle = '#fff'; pond.fillText('+5s', f.x, f.y - 16);
+          return;
+        }
+        pond.fillStyle = '#ffd700'; pond.ellipse(f.x, f.y, 16, 9, 0, 0, Math.PI * 2); pond.fill();
+        pond.strokeStyle = '#fff'; pond.lineWidth = 2; pond.stroke();
+        pond.fillStyle = '#fff'; pond.fillText('+5', f.x, f.y - 14);
+        return;
+      }
+      if (f.kind === 'crab') {
+        pond.fillStyle = paint[f.colour] || '#d63031';
+        pond.beginPath(); pond.ellipse(f.x, f.y, 13, 9, 0, 0, Math.PI * 2); pond.fill();
+        pond.strokeStyle = paint[f.colour] || '#d63031'; pond.lineWidth = 3;
+        pond.beginPath();
+        [-1, 1].forEach(k => {
+          pond.moveTo(f.x + 10 * k, f.y - 4); pond.lineTo(f.x + 18 * k, f.y - 12);
+          pond.moveTo(f.x + 11 * k, f.y + 2); pond.lineTo(f.x + 19 * k, f.y + 6);
+          pond.moveTo(f.x + 7 * k, f.y + 6); pond.lineTo(f.x + 13 * k, f.y + 13);
+        });
+        pond.stroke();
+        pond.fillStyle = '#222'; pond.fillRect(f.x - 5, f.y - 4, 3, 3); pond.fillRect(f.x + 2, f.y - 4, 3, 3);
+        return;
+      }
+      const d = f.v > 0 ? 1 : -1;
+      if (f.kind === 'shell') {
+        pond.fillStyle = paint[f.colour] || '#ffe8c2'; pond.strokeStyle = '#a0704a'; pond.lineWidth = 1.5;
+        pond.beginPath(); pond.moveTo(f.x, f.y + 8); pond.arc(f.x, f.y + 8, 17, Math.PI * 1.15, Math.PI * 1.85);
+        pond.closePath(); pond.fill(); pond.stroke();
+        pond.beginPath();
+        [-7, 0, 7].forEach(k => { pond.moveTo(f.x, f.y + 8); pond.lineTo(f.x + k, f.y - 7); });
+        pond.stroke();
+        return;
+      }
+      if (f.kind === 'prawn') {
+        pond.strokeStyle = paint[f.colour] || '#ff6fa5'; pond.lineWidth = 8; pond.lineCap = 'round';
+        pond.beginPath(); pond.arc(f.x, f.y + 4, 11, Math.PI, Math.PI * 2); pond.stroke();
+        pond.lineWidth = 2; pond.beginPath();
+        pond.moveTo(f.x + 11 * d, f.y + 2); pond.lineTo(f.x + 24 * d, f.y - 10);
+        pond.moveTo(f.x - 11 * d, f.y + 4); pond.lineTo(f.x - 18 * d, f.y + 11);
+        pond.stroke();
+        pond.fillStyle = '#222'; pond.fillRect(f.x + 9 * d - 1, f.y - 1, 3, 3);
+        return;
+      }
+      pond.fillStyle = paint[f.colour] || '#ff9f43';
+      pond.beginPath(); pond.ellipse(f.x, f.y, 16, 9, 0, 0, Math.PI * 2);
+      pond.moveTo(f.x - 14 * d, f.y); pond.lineTo(f.x - 26 * d, f.y - 9); pond.lineTo(f.x - 26 * d, f.y + 9);
+      pond.fill();
+      pond.fillStyle = '#222'; pond.fillRect(f.x + 8 * d - 1, f.y - 3, 3, 3);
+    });
+  }
+
+  $('pond').onpointerdown = e => {
+    if (hook || !S.playing || S.paused) return;
+    const r = $('pond').getBoundingClientRect();
+    hook = { x: (e.clientX - r.left) * 320 / r.width, y: 80, up: false, fish: null };
+  };
+
+  // Pause by itself when the player leaves the screen
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    if (S.playing && !S.paused) $('pauseFish').onclick();
+    if ($('start').disabled && !dotPaused) $('pauseDot').onclick();
+  });
+
+  $('again').onclick = () => { S = fresh();  save(); $('taps').textContent = 0; $('time').textContent = 10; show(); };
+
+  let started = false;
+  function chooseScreen() {
+    if ($('spin').disabled) return;
+    if (S.playing && !S.paused) $('pauseFish').onclick();
+    if ($('start').disabled && !dotPaused) $('pauseDot').onclick();
+    $('gameRoot').hidden = true;
+    $('langScreen').hidden = false;
+  }
+  async function setLanguage(name) {
+    try {
+      const response = await fetch(name + '.json');
+      if (!response.ok) throw new Error(response.status);
+      W = await response.json();
+    } catch (e) { $('gameRoot').hidden = true; $('langScreen').hidden = false; return; }
+    try { localStorage.setItem('gameLanguage', name); } catch (e) {}
+    document.documentElement.lang = { tamil: 'ta', hindi: 'hi', english: 'en' }[name];
+    document.title = tr('title');
+    document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
+    $('changeLang').textContent = '🌐 ' + tr('language');
+    $('langScreen').hidden = true;
+    $('gameRoot').hidden = false;
+    if (!started) {
+      started = true;
+      // leaving the page in the middle of the dot game counts as a failed try
+      let outcome = '';
+      if (S.dotRunning) { S.dotRunning = false; outcome = result(0, false); }
+      if (S.playing) startRound();
+      else show(outcome ? (outcome === 'over' ? gameOver() : tr('fail1', { n: 0, need: target[0] }) + triesLeft()) : '');
+    } else if ($('start').disabled) {
+      table(); muteLabel(); $('pauseDot').textContent = tr(dotPaused ? 'resume' : 'pause');
+    } else { show(); if (S.playing) draw(); }
+  }
+  document.querySelectorAll('[data-lang]').forEach(b => { b.onclick = () => setLanguage(b.dataset.lang); });
+  $('changeLang').onclick = chooseScreen;
+  let saved = null;
+  try { saved = localStorage.getItem('gameLanguage'); } catch (e) {}
+  if (saved) setLanguage(saved); else $('langScreen').hidden = false;
+</script>
+</body>
+</html>
