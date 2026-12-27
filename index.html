@@ -43,6 +43,7 @@
   #gameRoot th,#gameRoot td{border:0;padding:9px 6px}
   #gameRoot th{background:#0b6e99;color:#fff;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
   #gameRoot td{font-size:16px;font-weight:600}
+  #gameRoot td:nth-child(2){white-space:nowrap}
   #gameRoot section{background:#fff;border-radius:18px;padding:12px;box-shadow:0 6px 20px #0b6e9922}
   #gameRoot section>p{margin:2px 0 12px;font-size:17px}
   #gameRoot #area{border:0;background:radial-gradient(#fff,#dcefff);box-shadow:inset 0 0 0 2px #0b6e9933}
@@ -235,7 +236,16 @@
     const list = levels[n].catch;
     if (list.length === 1) return nameOf(list[0]);
     const colour = list[0].split(':')[1];
-    return colour ? tr(colour) + ' (' + tr('any') + ')' : tr('any');
+    const names = list.map(key => tr(key.split(':')[0])).join(', ');
+    return colour ? tr(colour) + ': ' + names : names;
+  }
+  // Pictures of what the target is made of
+  const icons = { fish: '🐟', crab: '🦀', prawn: '🦐', shell: '🐚', red: '🔴', blue: '🔵', green: '🟢', yellow: '🟡', purple: '🟣' };
+  function targetIcons(n) {
+    if (n === 1) return '👆';
+    if (n === 2) return '🎡';
+    const list = levels[n].catch, colour = list[0].split(':')[1];
+    return (colour ? icons[colour] : '') + list.map(key => icons[key.split(':')[0]]).join('');
   }
   function goalText() {
     const n = S.stage;
@@ -244,7 +254,8 @@
     const L = levels[n];
     if (!L) return tr('allDone');
     const bad = [...new Set(Object.keys(L.swim).filter(k => !L.catch.includes(k)).map(k => k.includes(':') ? tr('otherColour') : tr(k)))];
-    return tr('goal', { level: n, sec: roundTime(), n: target[n - 1], what: levelName(n) }) + (bad.length ? ' ' + tr('avoid', { bad: bad.join(', ') }) : '');
+    return tr('goal', { level: n, sec: roundTime(), n: target[n - 1], what: levelName(n) }) + (bad.length ? ' ' + tr('avoid', { bad: bad.join(', ') }) : '')
+      + (n <= 10 || n > 20 ? ' ' + tr('noBomb') : '');
   }
   const gameOver = () => tr('gameOver', { n: S.stage });
   const triesLeft = () => ' ' + tr('triesLeft', { n: 3 - S.tries });
@@ -376,6 +387,7 @@
     for (let i = 0; i < 30; i++) {
       const row = $('r' + (i + 1));
       row.cells[0].textContent = (i + 1) + ' ' + levelName(i + 1);
+      row.cells[1].textContent = target[i] + ' ' + targetIcons(i + 1);
       row.className = S.stage === i + 1 ? 'now' : '';
       row.hidden = S.stage <= 30 && S.stage !== i + 1; // all rows only at the end
       row.cells[2].textContent = S.scores[i] == null ? '-' : S.scores[i] + (S.stage > i + 1 ? ' \u2714' : '');

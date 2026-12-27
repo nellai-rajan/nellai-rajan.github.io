@@ -378,7 +378,7 @@
     Array.from($('pick').children).forEach(o => { o.disabled = Number(o.value) > highest(); });
     $('rows').innerHTML = Object.keys(goals).map(Number)
       .filter(n => P.scores[40] !== undefined || n === S.level)   // all rows only after level 40
-      .map(n => '<tr><td>' + n + '</td><td>' + goals[n] + '</td><td>' + (P.scores[n] ?? '-') + '</td></tr>').join('');
+      .map(n => '<tr><td>' + n + '</td><td>' + goals[n] + ' 🥭</td><td>' + (P.scores[n] ?? '-') + '</td></tr>').join('');
     $('lock').hidden = open31;
     $('lock').textContent = t('locked');
     ['tray', 'wrap'].forEach(id => { $(id).hidden = !open31; });
