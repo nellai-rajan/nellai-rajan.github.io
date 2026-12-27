@@ -13,6 +13,7 @@
   #tray{display:flex;gap:8px;justify-content:center;margin:8px 0}
   .item{flex:1;max-width:96px;min-width:0;padding:6px;border:2px solid #2e7d32;border-radius:10px;touch-action:none;cursor:grab;background:#f1f8e9}
   .item b{display:block;font-size:30px}.item small{display:block;font-size:12px}
+  .item{font-size:13px;overflow-wrap:anywhere;padding:6px 2px}
   .item.off{opacity:.4;border-color:#999;background:#eee}
   #field{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:360px;margin:0 auto;padding:8px;background:#8bc34a;border-radius:12px}
   .cell{position:relative;aspect-ratio:1;background:#a1887f;border-radius:8px;font-size:34px;display:flex;align-items:center;justify-content:center}
@@ -422,7 +423,11 @@
   }
   $('pick').onchange = () => {
     const n = Number($('pick').value);
-    if (n <= highest()) S = fresh(n);
+    // leaving in the middle of an attack costs a try, the same as Restart
+    if (n <= highest() && n !== S.level) {
+      if (S.called && !S.won && !S.lost && S.queue.length + S.animals.length) lose();
+      S = fresh(n);
+    }
     save(); render();
   };
   $('next').onclick = () => { S = fresh(S.level + 1); save(); render(); };
