@@ -24,6 +24,23 @@
   #map button.locked{opacity:.45;filter:grayscale(1)}
   #map button small{display:block;font-size:10px}
   @keyframes breatheNow{to{transform:scale(1.12)}}
+  /* game screen layout */
+  #gameRoot{max-width:440px;margin:0 auto}
+  #bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  #gameRoot #bar button{margin:0;padding:8px 12px;border-width:1px;box-shadow:0 1px 4px #0b6e9933}
+  #gameRoot h2{font-size:28px;margin:18px 0 8px;letter-spacing:.3px}
+  #triesBox{display:inline-block;margin:0 0 14px;padding:5px 16px;border-radius:99px;background:#0b6e99;color:#fff;font-size:14px}
+  #gameRoot table{width:100%;margin:0 0 14px;border-collapse:separate;border-spacing:0;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 6px 20px #0b6e9922}
+  #gameRoot th,#gameRoot td{border:0;padding:9px 6px}
+  #gameRoot th{background:#0b6e99;color:#fff;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+  #gameRoot td{font-size:16px;font-weight:600}
+  #gameRoot section{background:#fff;border-radius:18px;padding:12px;box-shadow:0 6px 20px #0b6e9922}
+  #gameRoot section>p{margin:2px 0 12px;font-size:17px}
+  #gameRoot #area{border:0;background:radial-gradient(#fff,#dcefff);box-shadow:inset 0 0 0 2px #0b6e9933}
+  #gameRoot #start,#gameRoot #spin,#gameRoot #go,#gameRoot #again{width:100%;max-width:320px;border:0;border-radius:99px;background:linear-gradient(135deg,#1b9fd1,#0b6e99);color:#fff;font-weight:bold;box-shadow:0 4px 0 #07506f}
+  #gameRoot #msg{margin:14px 0;padding:12px 14px;border-radius:14px;background:#fff;border-left:5px solid #ffb300;text-align:left;line-height:1.5;box-shadow:0 4px 14px #0b6e9918}
+  #gameRoot #msg:empty{display:none}
+  #links{font-size:13px;line-height:2}#links a{color:#0b6e99;text-decoration:none;white-space:nowrap}
 </style>
 <link rel="stylesheet" href="anim.css">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2658904906539710"
@@ -42,10 +59,12 @@
   <button id="seaAgain" data-t="again" hidden></button>
 </div>
 <div id="gameRoot" hidden>
-<button id="toSea" class="small" data-t="seaMap"></button>
-<p><button id="changeLang" class="small">🌐</button></p>
+<div id="bar">
+  <button id="toSea" class="small" data-t="seaMap"></button>
+  <span><button id="mute" class="small"></button> <button id="changeLang" class="small">🌐</button></span>
+</div>
 <h2 data-t="title"></h2>
-<p><span data-t="tries"></span>: <b id="tries">3</b> <button id="mute" class="small"></button></p>
+<p id="triesBox"><span data-t="tries"></span>: <b id="tries">3</b></p>
 <table>
   <tr><th data-t="level"></th><th data-t="target"></th><th data-t="score"></th><th data-t="best"></th></tr>
   <tr id="r1"><td>1 Dot</td><td>15</td><td></td><td></td></tr>
