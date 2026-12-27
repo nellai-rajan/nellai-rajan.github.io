@@ -261,6 +261,9 @@
       P.max = Math.max(P.max || 31, P.reached);
       saveProgress();
       beep(1500, 0.4);
+      // show the win for a moment, then go home to pick the next level
+      try { localStorage.setItem('farmWon', S.level); } catch (e) {}
+      setTimeout(() => { location.href = 'index.html'; }, 2500);
     }
   }
 

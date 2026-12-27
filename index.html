@@ -781,6 +781,10 @@
       if (S.playing) { S.paused = true; save(); }   // the round waits until its level is opened
     }
     table(); muteLabel();
+    try {
+      const won = localStorage.getItem('farmWon');
+      if (won) { localStorage.removeItem('farmWon'); message = tr('passed', { n: won }); }
+    } catch (e) {}
     showSea(message);
   }
   document.querySelectorAll('[data-lang]').forEach(b => { b.onclick = () => setLanguage(b.dataset.lang); });
