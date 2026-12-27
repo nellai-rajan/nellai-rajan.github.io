@@ -28,8 +28,9 @@
   #banner{font-size:30px;font-weight:bold;padding:14px;margin:10px auto;max-width:340px;border-radius:12px;color:#fff}
   #ghost{position:fixed;font-size:48px;pointer-events:none;transform:translate(-50%,-80%);display:none;z-index:9}
 </style>
+<link rel="stylesheet" href="anim.css">
 </head>
-<body>
+<body class="farm">
 <div id="langScreen" hidden>
   <h2>Select language<br>மொழியைத் தேர்ந்தெடுக்கவும்<br>भाषा चुनें</h2>
   <p><button data-lang="tamil">தமிழ்</button> <button data-lang="english">English</button> <button data-lang="hindi">हिन्दी</button></p>
@@ -138,7 +139,7 @@
     } catch (e) {}
   }
 
-  const ready = k => !S.paused && !S.lost && (k !== 'magnet' || S.level >= 33) && S.coins >= items[k].cost && S.wait[k] === 0;
+  const ready = k => !S.paused && !S.lost && !S.won && (k !== 'magnet' || S.level >= 33) && S.coins >= items[k].cost && S.wait[k] === 0;
 
   // Tray items are built once, so a drag is not broken by the screen updating
   Object.keys(items).forEach(k => {
@@ -188,7 +189,7 @@
 
   function collect(i, what) {
     const cell = S.cells[i];
-    if (S.paused || S.lost || !cell || !cell[what]) return;
+    if (S.paused || S.lost || S.won || !cell || !cell[what]) return;
     if (what === 'mango') S.mangoes++; else S.coins++;
     cell[what] = 0;
     // animals start their countdown once the player can afford a bomb
@@ -205,6 +206,7 @@
       P.scores[S.level] = S.mangoes;
       P.tries[S.level] = 0;
       P.reached = Math.max(P.reached, Math.min(40, S.level + 1));
+      P.max = Math.max(P.max || 31, P.reached);
       saveProgress();
       beep(1500, 0.4);
     }
@@ -256,7 +258,7 @@
 
   // One tick each second
   function tick() {
-    if (!T || !open31 || S.paused || S.lost || document.hidden) return;
+    if (!T || !open31 || S.paused || S.lost || S.won || document.hidden) return;
     Object.keys(S.wait).forEach(k => { if (S.wait[k] > 0) S.wait[k]--; });
     const every = S.level >= 39 ? 10 : 15;   // coins come faster in the last two levels
     S.cells.forEach(cell => {
@@ -432,6 +434,15 @@
   };
   $('next').onclick = () => { S = fresh(S.level + 1); save(); render(); };
   setInterval(tick, 1000);
+  // the level tapped on the sea map
+  try {
+    const pick = Number(localStorage.getItem('farmPick'));
+    localStorage.removeItem('farmPick');
+    if (pick >= 31 && pick <= highest() && pick !== S.level) {
+      if (S.called && !S.won && !S.lost && S.queue.length + S.animals.length) lose();
+      S = fresh(pick); save();
+    }
+  } catch (e) {}
   let saved = null;
   try { saved = localStorage.getItem('gameLanguage'); } catch (e) {}
   if (saved) setLanguage(saved); else chooseScreen();

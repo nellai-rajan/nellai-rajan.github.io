@@ -1,0 +1,37 @@
+/* Shared look and animations for every page */
+html{background:linear-gradient(160deg,#e3f6ff,#fff7e0,#e8f9ee);background-size:300% 300%;animation:sky 12s ease infinite alternate;min-height:100%}
+body,body.farm{background:transparent}
+@keyframes sky{from{background-position:0% 0%}to{background-position:100% 100%}}
+
+h1,h2,h3{animation:drop .7s cubic-bezier(.2,1.6,.4,1) both;color:#0b6e99}
+body.farm h2{color:#2e7d32}
+@keyframes drop{from{opacity:0;transform:translateY(-24px)}}
+
+section,table,#tray,#field,#langScreen,body.info p,body.info ol,body.info ul{animation:rise .5s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+body.info li{animation:slide .5s ease both}
+body.info li:nth-child(2){animation-delay:.1s}body.info li:nth-child(3){animation-delay:.2s}
+body.info li:nth-child(4){animation-delay:.3s}body.info li:nth-child(n+5){animation-delay:.4s}
+@keyframes slide{from{opacity:0;transform:translateX(-20px)}}
+
+button:not(#dot):not(.drop){border-radius:12px;border:2px solid #0b6e99;background:#fff;color:#222;transition:transform .12s,box-shadow .12s;box-shadow:0 3px 0 #0b6e9955}
+button:not(#dot):not(.drop):active{transform:translateY(3px) scale(.97);box-shadow:none}
+button:disabled{opacity:.5}
+
+/* game pieces */
+#dot{animation:ring .8s ease-out infinite}
+@keyframes ring{from{box-shadow:0 0 0 0 #ff634799}to{box-shadow:0 0 0 16px #ff634700}}
+tr.now{animation:glow 1.4s ease-in-out infinite alternate}
+@keyframes glow{to{background:#ffd54f}}
+#banner:not([hidden]),#doneView h3{animation:pop .8s cubic-bezier(.2,1.8,.4,1) both}
+@keyframes pop{from{opacity:0;transform:scale(.3) rotate(-8deg)}}
+.cell span{display:inline-block;transform-origin:bottom;animation:sway 2.4s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+.drop{animation:hop .6s ease-in-out infinite alternate}
+@keyframes hop{to{transform:translateY(-4px)}}
+.cell i{animation:beat .4s ease-in-out infinite alternate}
+@keyframes beat{to{transform:scale(1.25)}}
+.item:not(.off){animation:breathe 1.6s ease-in-out infinite alternate}
+@keyframes breathe{to{box-shadow:0 0 12px #66bb6a}}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after,html{animation:none!important;transition:none!important}}

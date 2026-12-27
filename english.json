@@ -59,5 +59,9 @@
   "practice": "Practice, level {n}:",
   "replay": "Level {n} again (practice).",
   "paused": "PAUSED",
-  "continue31": "Continue to Level 31"
+  "continue31": "Continue to Level 31",
+  "seaTitle": "Fish Sea",
+  "playFirst": "Play level {n} first.",
+  "passedAlready": "Level {n} is already passed. Now play level {m}.",
+  "seaMap": "🌊 Sea"
 }

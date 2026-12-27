@@ -8,21 +8,39 @@
 <style>
   body{margin:0;padding:16px;font-family:system-ui,sans-serif;background:#fff;color:#222;text-align:center;touch-action:manipulation}
   button{font-size:18px;padding:12px 32px}
-  #area{position:relative;height:55vh;border:2px solid #ccc;border-radius:12px;overflow:hidden;margin-bottom:12px}
+  #area{position:relative;height:48vh;border:2px solid #ccc;border-radius:12px;overflow:hidden;margin-bottom:12px}
   #dot{display:none;position:absolute;width:60px;height:60px;border-radius:50%;background:tomato;border:0;padding:0}
   #box{position:relative;width:min(80vw,300px);margin:20px auto}
   #wheel{width:100%;display:block;transition:transform 2s cubic-bezier(.15,.8,.25,1)}
   table{margin:0 auto 12px;border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 10px}tr.now{background:#ffeaa7}
   button.small{font-size:14px;padding:6px 12px}#map button{font-size:14px;padding:8px 10px;margin:3px}
   #pin{position:absolute;top:-12px;left:50%;margin-left:-12px;border:12px solid transparent;border-top:24px solid #222;z-index:1}
+  #water{position:relative;overflow:hidden;min-height:65vh;max-width:380px;margin:8px auto;border-radius:18px;background:linear-gradient(#7fd3f7,#1565a8 80%,#c9a66b)}
+  #water i{position:absolute;left:0;font-style:normal;font-size:30px;pointer-events:none;animation:swim 13s linear infinite}
+  @keyframes swim{from{transform:translateX(400px)}to{transform:translateX(-60px)}}
+  #map{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:18px}
+  #map button{aspect-ratio:1;padding:0;border-radius:50%!important;font-size:18px;font-weight:bold;line-height:1.1}
+  #map button.now{background:#ffd54f!important;animation:breatheNow 1s ease-in-out infinite alternate}
+  #map button.locked{opacity:.45;filter:grayscale(1)}
+  #map button small{display:block;font-size:10px}
+  @keyframes breatheNow{to{transform:scale(1.12)}}
 </style>
+<link rel="stylesheet" href="anim.css">
 </head>
 <body>
 <div id="langScreen" hidden>
   <h2>Select language<br>மொழியைத் தேர்ந்தெடுக்கவும்<br>भाषा चुनें</h2>
   <p><button data-lang="tamil">தமிழ்</button> <button data-lang="english">English</button> <button data-lang="hindi">हिन्दी</button></p>
 </div>
+<div id="sea" hidden>
+  <p><button id="seaLang" class="small">🌐</button></p>
+  <h2 data-t="seaTitle"></h2>
+  <p id="seaMsg" aria-live="polite"></p>
+  <div id="water"><i style="top:8%">🐟</i><i style="top:38%;animation-delay:-4s">🐠</i><i style="top:68%;animation-delay:-8s">🐡</i><div id="map"></div></div>
+  <button id="seaAgain" data-t="again" hidden></button>
+</div>
 <div id="gameRoot" hidden>
+<button id="toSea" class="small" data-t="seaMap"></button>
 <p><button id="changeLang" class="small">🌐</button></p>
 <h2 data-t="title"></h2>
 <p><span data-t="tries"></span>: <b id="tries">3</b> <button id="mute" class="small"></button></p>
@@ -89,7 +107,6 @@
 
 <p id="msg" aria-live="polite"></p>
 
-<details id="mapBox"><summary data-t="map"></summary><div id="map"></div></details>
 
 <p><a href="how-to-play.html" data-t="howto"></a> | <a href="about.html" data-t="about"></a> | <a href="privacy.html" data-t="privacy"></a></p>
 </div>
@@ -151,6 +168,18 @@
     } catch (e) {}
   }
 
+  // A practice game keeps the real one in S.hold and puts it back afterwards
+  if (S.replay) { S.stage = S.replay; S.replay = 0; S.playing = false; }
+  function endPractice() { if (S.hold) { S = S.hold; save(); } }
+  function practiceDone(value, passed, why) {
+    const n = S.stage;
+    if (passed) best[n - 1] = Math.max(best[n - 1] || 0, value);
+    endPractice();
+    toSeaNext = true;
+    save();
+    show(tr('practice', { n }) + ' ' + why + ' ' + tr('scored', { n: value }));
+  }
+
   // Pass moves on. The third miss in a level sends the player back to level 1.
   function result(value, passed) {
     const i = S.stage - 1;
@@ -164,6 +193,7 @@
       S.stage = start; S.scores.splice(0, kept.length, ...kept);
     }
     save();
+    if (outcome !== 'retry') toSeaNext = true;
     return outcome;
   }
   let W = null;   // words of the chosen language
@@ -234,29 +264,82 @@
     muteLabel();
   };
 
-  // 1 star for the target, 2 for one and a half times, 3 for double
+  // Stars for speed: 3 with half the time (or spins) left, 2 with a quarter left
+  let rating = [];
+  try { rating = JSON.parse(localStorage.getItem('tapSpinStars')) || []; } catch (e) {}
+  function rate(i, left) {
+    rating[i] = Math.max(rating[i] || 0, left >= 0.5 ? 3 : left >= 0.25 ? 2 : 1);
+    try { localStorage.setItem('tapSpinStars', JSON.stringify(rating)); } catch (e) {}
+  }
   function stars(i) {
-    const b = best[i] || 0, t = target[i];
-    return '\u2605'.repeat(b >= t * 2 ? 3 : b >= t * 1.5 ? 2 : b >= t ? 1 : 0);
+    return '\u2605'.repeat(rating[i] || (best[i] >= target[i] ? 1 : 0));
   }
 
-  // Replay any passed catching level without touching tries or progress
+  // The sea map: a level appears once reached. Only the current one can be played;
+  // passed catching levels can be practised.
+  let reached = 1, toSeaNext = false;
+  try { reached = Number(localStorage.getItem('tapSpinReached')) || 1; } catch (e) {}
+  function farmProgress() {
+    try { return JSON.parse(localStorage.getItem('farmProgress')) || {}; } catch (e) { return {}; }
+  }
+  function seaOpen() { return !$('sea').hidden; }
+  function showSea(message) {
+    if (!S.playing) endPractice();
+    buildMap();
+    $('seaMsg').textContent = message || '';
+    $('seaAgain').hidden = (S.hold || S).stage !== 31;
+    $('gameRoot').hidden = true;
+    $('sea').hidden = false;
+  }
+  // Once level 10 is passed, levels 1-10 stay open for good
+  const freeLevel = n => n <= 10 && reached > 10;
+  function openLevel(n) {
+    const real = (S.hold || S).stage;
+    const current = real <= 30 ? real : farmProgress().reached || 31;
+    const free = freeLevel(n) && n !== current;
+    if (S.playing && n !== S.stage) { $('seaMsg').textContent = tr('playFirst', { n: S.stage }); return; }
+    if (n > current && !free) { $('seaMsg').textContent = tr('playFirst', { n: current }); return; }
+    if (n >= 31) {
+      if (n < current) { $('seaMsg').textContent = tr('passedAlready', { n, m: current }); return; }
+      try { localStorage.setItem('farmPick', n); } catch (e) {}
+      location.href = 'farm.html';
+      return;
+    }
+    let message = '';
+    if (!S.playing && (free || n < current)) {
+      if (!free && (n < 3 || !best[n - 1])) { $('seaMsg').textContent = tr('passedAlready', { n, m: current }); return; }
+      const spins = best[0] || target[0];
+      S = Object.assign(fresh(), { stage: n, spins, left: spins, scores: S.scores.slice(), hold: S });
+      save();
+      $('taps').textContent = 0; $('time').textContent = 10;
+      message = tr('replay', { n });
+    }
+    $('sea').hidden = true;
+    $('gameRoot').hidden = false;
+    if (S.playing && !swimmers.length) startRound();
+    else { show(message); if (S.playing) draw(); }
+  }
+  function goSea() {
+    if ($('start').disabled || $('spin').disabled) return;   // finish the dot game or spin first
+    if (S.playing && !S.paused) $('pauseFish').onclick();
+    showSea();
+  }
   function buildMap() {
+    reached = Math.max(reached, (S.hold || S).stage);
+    if (reached >= 31) reached = Math.max(31, farmProgress().max || farmProgress().reached || 31);
+    try { localStorage.setItem('tapSpinReached', reached); } catch (e) {}
+    const current = (S.hold || S).stage <= 30 ? (S.hold || S).stage : (farmProgress().reached || 31);
     $('map').innerHTML = '';
-    for (let n = 3; n <= 30; n++) {
-      if (!best[n - 1]) continue;
+    for (let n = 1; n <= reached; n++) {
       const b = document.createElement('button');
-      b.textContent = n + ' ' + stars(n - 1);
-      b.onclick = () => {
-        if (S.playing || $('start').disabled || $('spin').disabled) return;
-        S.replay = S.replay || S.stage;
-        S.stage = n;
-        save(); $('mapBox').open = false; show(tr('replay', { n }));
-      };
+      const passed = n < current || freeLevel(n);
+      b.className = n === current ? 'now' : passed ? 'passed' : 'locked';
+      b.innerHTML = n + '<small>' + (n === current ? '▶' : passed ? (n <= 30 ? stars(n - 1) : '✔') || '✔' : '🔒') + '</small>';
+      b.onclick = () => openLevel(n);
       $('map').appendChild(b);
     }
   }
-  $('back').onclick = () => { S.stage = S.replay; S.replay = 0; save(); show(); };
+  $('back').onclick = () => { endPractice(); showSea(); };
 
   function table() {
     $('tries').textContent = 3 - S.tries;
@@ -272,7 +355,6 @@
 
   function show(message) {
     table();
-    buildMap();
     if (S.stage === 31) { try { localStorage.setItem('unlock31', 'yes'); } catch (e) {} }
     muteLabel();
     $('tapView').hidden = S.stage !== 1;
@@ -291,11 +373,12 @@
       $('go').hidden = S.playing;
       $('pauseFish').hidden = !S.playing;
       $('pauseFish').textContent = tr(S.paused ? 'resume' : 'pause');
-      $('back').hidden = S.playing || !S.replay;
+      $('back').hidden = S.playing || !S.hold;
       $('go').textContent = tr('startLevel', { n: S.stage });
       if (!S.playing) { swimmers = []; hook = null; draw(); }
     }
     $('msg').textContent = message || goalText();
+    if (toSeaNext) { toSeaNext = false; showSea(message); }
   }
 
   const c = $('wheel').getContext('2d');
@@ -320,7 +403,26 @@
     $('taps').textContent = ++taps;
     sounds.tap();
     move();
+    if (taps >= target[0]) finishDot();
   };
+  function finishDot() {
+    clearInterval(timer);
+    $('dot').style.display = 'none';
+    $('start').disabled = false;
+    $('pauseDot').hidden = true;
+    S.dotRunning = false;
+    if (taps >= target[0]) rate(0, time / 10);
+    if (S.hold) {
+      sounds[taps >= target[0] ? 'pass' : 'fail']();
+      practiceDone(taps, taps >= target[0], taps >= target[0] ? '' : tr('need', { n: target[0] }));
+      return;
+    }
+    const outcome = result(taps, taps >= target[0]);
+    if (outcome === 'pass') { S.left = S.spins = taps; S.score = 0; save(); }
+    sounds[outcome === 'pass' ? 'pass' : 'fail']();
+    show(outcome === 'pass' ? tr('pass1', { n: taps })
+      : outcome === 'over' ? gameOver() : tr('fail1', { n: taps, need: target[0] }) + triesLeft());
+  }
   $('pauseDot').onclick = () => {
     dotPaused = !dotPaused;
     $('dot').style.display = dotPaused ? 'none' : 'block';
@@ -342,17 +444,7 @@
     timer = setInterval(() => {
       if (dotPaused) return;
       $('time').textContent = --time;
-      if (time > 0) return;
-      clearInterval(timer);
-      $('dot').style.display = 'none';
-      $('start').disabled = false;
-      $('pauseDot').hidden = true;
-      S.dotRunning = false;
-      const outcome = result(taps, taps >= target[0]);
-      if (outcome === 'pass') { S.left = S.spins = taps; S.score = 0; save(); }
-      sounds[outcome === 'pass' ? 'pass' : 'fail']();
-      show(outcome === 'pass' ? tr('pass1', { n: taps })
-        : outcome === 'over' ? gameOver() : tr('fail1', { n: taps, need: target[0] }) + triesLeft());
+      if (time <= 0) finishDot();
     }, 1000);
   };
 
@@ -367,11 +459,19 @@
     S.left--; S.score += values[i];
     const total = S.score, left = S.left;
     let outcome = '';
-    if (left === 0) outcome = result(total, total >= target[1]);
+    if (left === 0 || total >= target[1]) {
+      if (total >= target[1]) rate(1, left / S.spins);
+      outcome = S.hold ? 'practice' : result(total, total >= target[1]);
+    }
     save();
     setTimeout(() => {
       $('spin').disabled = false;
-      if (left) { sounds.tap(); show(tr('points', { n: values[i] })); return; }
+      if (!outcome) { sounds.tap(); show(tr('points', { n: values[i] })); return; }
+      if (outcome === 'practice') {
+        sounds[total >= target[1] ? 'pass' : 'fail']();
+        practiceDone(total, total >= target[1], total >= target[1] ? '' : tr('need', { n: target[1] }));
+        return;
+      }
       sounds[outcome === 'pass' ? 'pass' : 'fail']();
       show(outcome === 'pass' ? tr('pass2', { n: total })
         : outcome === 'over' ? gameOver() : tr('fail2', { n: total, need: target[1] }) + triesLeft());
@@ -451,19 +551,13 @@
     clearInterval(fishTimer); cancelAnimationFrame(frame);
     const level = S.stage, count = S.count, need = target[level - 1];
     const passed = count >= need; // once the target is reached, OUT only ends the round
+    if (passed) rate(level - 1, S.secs / roundTime());
     S.playing = false;
     S.paused = false;
     sounds[bomb ? 'boom' : out ? 'out' : passed ? 'pass' : 'fail']();
-    const why = !out ? tr('timeOver') + (passed ? '' : ' ' + tr('need', { n: need }))
+    const why = !out ? (passed ? '' : tr('timeOver') + ' ' + tr('need', { n: need }))
       : tr(bomb ? 'bombHit' : 'wrongHit') + ' ' + tr(passed ? 'butTarget' : 'out');
-    if (S.replay) {
-      if (passed) best[level - 1] = Math.max(best[level - 1] || 0, count);
-      S.stage = S.replay;
-      S.replay = 0;
-      save();
-      show(tr('practice', { n: level }) + ' ' + why + ' ' + tr('scored', { n: count }));
-      return;
-    }
+    if (S.hold) { practiceDone(count, passed, why); return; }
     const outcome = result(count, passed);
     const what = why + ' ' + tr('scored', { n: count });
     show(outcome === 'pass' ? (out ? why + ' ' : '') + tr('passed', { n: level }) + ' ' + tr('scored', { n: count }) + ' ' + stars(level - 1)
@@ -509,6 +603,7 @@
         $('fish').textContent = S.count;
         $('sec').textContent = S.secs;
         save();
+        if (S.count >= target[S.stage - 1]) { hook = null; endRound(false); return; }
       }
       hook = null;
     }
@@ -614,6 +709,7 @@
     if (S.playing && !S.paused) $('pauseFish').onclick();
     if ($('start').disabled && !dotPaused) $('pauseDot').onclick();
     $('gameRoot').hidden = true;
+    $('sea').hidden = true;
     $('langScreen').hidden = false;
   }
   async function setLanguage(name) {
@@ -627,21 +723,29 @@
     document.title = tr('title');
     document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
     $('changeLang').textContent = '🌐 ' + tr('language');
+    $('seaLang').textContent = $('changeLang').textContent;
     $('langScreen').hidden = true;
-    $('gameRoot').hidden = false;
+    let message = '';
     if (!started) {
       started = true;
       // leaving the page in the middle of the dot game counts as a failed try
-      let outcome = '';
-      if (S.dotRunning) { S.dotRunning = false; outcome = result(0, false); }
-      if (S.playing) startRound();
-      else show(outcome ? (outcome === 'over' ? gameOver() : tr('fail1', { n: 0, need: target[0] }) + triesLeft()) : '');
-    } else if ($('start').disabled) {
-      table(); muteLabel(); $('pauseDot').textContent = tr(dotPaused ? 'resume' : 'pause');
-    } else { show(); if (S.playing) draw(); }
+      if (S.dotRunning && S.hold) endPractice();
+      if (S.dotRunning) {
+        S.dotRunning = false;
+        const outcome = result(0, false);
+        message = outcome === 'over' ? gameOver() : tr('fail1', { n: 0, need: target[0] }) + triesLeft();
+        toSeaNext = false;
+      }
+      if (S.playing) { S.paused = true; save(); }   // the round waits until its level is opened
+    }
+    table(); muteLabel();
+    showSea(message);
   }
   document.querySelectorAll('[data-lang]').forEach(b => { b.onclick = () => setLanguage(b.dataset.lang); });
   $('changeLang').onclick = chooseScreen;
+  $('seaLang').onclick = chooseScreen;
+  $('toSea').onclick = goSea;
+  $('seaAgain').onclick = () => { $('again').onclick(); showSea(); };
   let saved = null;
   try { saved = localStorage.getItem('gameLanguage'); } catch (e) {}
   if (saved) setLanguage(saved); else $('langScreen').hidden = false;
