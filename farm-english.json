@@ -9,7 +9,7 @@
   "resume": "Resume",
   "restart": "Restart",
   "retry": "Retry",
-  "from31": "Start again from Level 31",
+  "from31": "Start again from Level {n}",
   "win": "EXCELLENT! YOU WIN!",
   "gameover": "GAME OVER",
   "tree": "Mango tree",
@@ -38,5 +38,9 @@
   "locked": "Finish Level 30 to open this.",
   "back30": "🌊 Sea",
   "target": "Target",
-  "score": "Score"
+  "score": "Score",
+  "spin": "SPIN",
+  "spinPay": "Spin now (10 coins)",
+  "got": "You got {item}",
+  "startSpin": "Spin the wheel, drag what you win onto the field and collect {n} mangoes."
 }

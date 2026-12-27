@@ -321,7 +321,12 @@
   let reached = 1, toSeaNext = false;
   try { reached = Number(localStorage.getItem('tapSpinReached')) || 1; } catch (e) {}
   function farmProgress() {
-    try { return JSON.parse(localStorage.getItem('farmProgress')) || {}; } catch (e) { return {}; }
+    try {
+      const p = JSON.parse(localStorage.getItem('farmProgress')) || {};
+      // levels 41 and 42 came after some players had already finished level 40
+      if (p.reached === 40 && p.scores && p.scores[40] !== undefined) p.reached = p.max = 41;
+      return p;
+    } catch (e) { return {}; }
   }
   function seaOpen() { return !$('sea').hidden; }
   function showSea(message) {

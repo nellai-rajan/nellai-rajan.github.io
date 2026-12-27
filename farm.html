@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mango Farm Levels 31-40</title>
+<title>Mango Farm Levels 31-42</title>
 <meta name="claude:search" content="A small farm game: drag mango trees onto a field, collect mangoes and coins, and buy a bomb or a trap. Levels 31 to 40 need more and more mangoes, and mice, pigs and elephants must be stopped. Three tries per level.">
 <style>
   body{margin:0;padding:12px;font-family:system-ui,sans-serif;background:#fff;color:#222;text-align:center;user-select:none;-webkit-user-select:none}
@@ -52,6 +52,17 @@
   .animal.stunned{filter:sepia(1) saturate(4) hue-rotate(-40deg)}.stunned .legs{animation:none}
   .flame{position:absolute;font-size:44px;pointer-events:none;z-index:6;animation:flame .9s ease-out both}
   @keyframes flame{from{transform:scale(.4)}to{transform:scale(1.4);opacity:0}}
+  #spinBox{margin:4px 0 10px}
+  #spinBox[hidden]{display:none}
+  #wheelBox{position:relative;width:150px;height:150px;margin:0 auto 10px}
+  #pointer{position:absolute;top:-10px;left:0;right:0;text-align:center;color:#c62828;font-size:20px;z-index:2}
+  #disc{position:relative;width:100%;height:100%;border-radius:50%;border:4px solid #2e7d32;box-sizing:border-box;transition:transform 1.2s cubic-bezier(.2,.8,.2,1);
+    background:conic-gradient(#fff59d 0 45deg,#c5e1a5 0 90deg,#fff59d 0 135deg,#c5e1a5 0 180deg,#fff59d 0 225deg,#c5e1a5 0 270deg,#fff59d 0 315deg,#c5e1a5 0)}
+  #disc span{position:absolute;inset:0;display:flex;justify-content:center;pointer-events:none}
+  #disc em{font-style:normal;font-size:22px;margin-top:8px}
+  #game #spinBtn{margin:0;padding:10px 26px;border:0;border-radius:99px;font-weight:bold;color:#fff;background:linear-gradient(135deg,#ffa000,#e65100);box-shadow:0 4px 0 #a33b00}
+  #game #spinBtn:disabled{background:#bbb;box-shadow:none}
+  #got{min-height:1.4em;margin:6px 0 0;font-weight:bold}
 </style>
 <link rel="stylesheet" href="anim.css">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2658904906539710"
@@ -69,6 +80,11 @@
 <p id="hud">🥭 <b id="mangoes">0</b> / <b id="goal">15</b> &nbsp; 🪙 <b id="coins">0</b> &nbsp; <span data-t="tries"></span>: <b id="tries">3</b></p>
 <table><thead><tr><th data-t="level"></th><th data-t="target"></th><th data-t="score"></th></tr></thead><tbody id="rows"></tbody></table>
 <div id="lock" hidden></div>
+<div id="spinBox" hidden>
+  <div id="wheelBox"><div id="pointer">▼</div><div id="disc"></div></div>
+  <button id="spinBtn"></button>
+  <p id="got" aria-live="polite"></p>
+</div>
 <div id="tray"></div>
 <div id="wrap"><div id="field"></div><div id="zoo"></div></div>
 <div id="banner" hidden></div>
@@ -119,7 +135,19 @@
     pig: { hp: 2, eat: 7, speed: 0.22, width: 27, trap: true },
     elephant: { hp: 3, eat: 5, speed: 0.15, width: 36, trap: false }
   };
-  const goals = { 31: 15, 32: 60, 33: 60, 34: 70, 35: 70, 36: 80, 37: 90, 38: 90, 39: 100, 40: 120 };
+  const goals = { 31: 15, 32: 60, 33: 60, 34: 70, 35: 70, 36: 80, 37: 90, 38: 90, 39: 100, 40: 120, 41: 15, 42: 25 };
+  // Levels 41 and 42: items come from a spin wheel instead of being bought
+  const spinLevel = n => n >= 41;
+  const wheels = {
+    41: ['tree', 'coins', 'tree', 'mango', 'magnet', 'tree', 'coins', 'again'],
+    42: ['tree', 'bomb', 'tree', 'coins', 'trap', 'tree', 'magnet', 'mango']
+  };
+  const prizes = { coins: '🪙', mango: '🥭', again: '🔄' };
+  // the first spins are not left to luck
+  const sure = { 41: ['tree', 'tree'], 42: ['tree', 'tree', 'trap'] };
+  const last = 42;
+  // after 3 misses a level goes back to the first level of its set
+  const setStart = n => n > 40 ? 41 : 31;
 
   // Which animals come, and how many seconds after the player first has 10 coins
   function plan(level) {
@@ -136,7 +164,9 @@
       37: [...some('mouse', 3, 10, 100), ...some('pig', 2, 20, 100)],
       38: [...some('elephant', 1, 40, 70), ...some('mouse', 2, 10, 100)],
       39: [...some('mouse', 3, 10, 120), ...some('pig', 2, 20, 120), ...some('elephant', 1, 50, 120)],
-      40: [...some('mouse', 4, 10, 110), ...some('pig', 3, 20, 110), ...some('elephant', 2, 50, 110)]
+      40: [...some('mouse', 4, 10, 110), ...some('pig', 3, 20, 110), ...some('elephant', 2, 50, 110)],
+      41: [],
+      42: some('mouse', 1, 30, 30)
     }[level];
   }
 
@@ -146,18 +176,20 @@
   const saveProgress = () => { try { localStorage.setItem('farmProgress', JSON.stringify(P)); } catch (e) {} };
   let open31 = false;
   try { open31 = localStorage.getItem('unlock31') === 'yes'; } catch (e) {}
+  // levels 41 and 42 came after some players had already finished level 40
+  if (P.reached === 40 && P.scores[40] !== undefined) { P.reached = 41; P.max = 41; saveProgress(); }
   const highest = () => P.reached;
 
   const noWait = () => ({ tree: 0, bomb: 0, trap: 0, magnet: 0, chilli: 0, fire: 0 });
   const fresh = (level = 31, tries = P.tries[level] || 0) => ({ level, tries, lost: false, mangoes: 0, coins: 0, paused: false, won: false, called: false,
     animals: [], queue: plan(level), bombs: Array(20).fill(null), traps: Array(20).fill(false),
     fences: Array(20).fill(false),
-    wait: noWait(), cells: Array(20).fill(null) });
+    wait: noWait(), bag: { tree: 0, bomb: 0, trap: 0, magnet: 0 }, spinWait: 0, spins: 0, pending: null, got: null, cells: Array(20).fill(null) });
   let S = fresh(), drag = null, audio = null;
   try { S = Object.assign(S, JSON.parse(localStorage.getItem('farmRound')) || {}); } catch (e) {}
   S.wait = Object.assign(noWait(), S.wait);   // a round saved before chilli and fire existed
   // the items against elephants appear only where elephants do
-  const usable = k => (k !== 'magnet' || S.level >= 33) && ((k !== 'chilli' && k !== 'fire') || S.level >= 38);
+  const usable = k => spinLevel(S.level) ? wheels[S.level].includes(k) : (k !== 'magnet' || S.level >= 33) && ((k !== 'chilli' && k !== 'fire') || S.level >= 38);
   const save = () => { try { localStorage.setItem('farmRound', JSON.stringify(S)); } catch (e) {} };
 
   function beep(freq, length) {
@@ -173,7 +205,7 @@
     } catch (e) {}
   }
 
-  const ready = k => !S.paused && !S.lost && !S.won && usable(k) && S.coins >= items[k].cost && S.wait[k] === 0;
+  const ready = k => !S.paused && !S.lost && !S.won && usable(k) && (spinLevel(S.level) ? S.bag[k] > 0 : S.coins >= items[k].cost && S.wait[k] === 0);
 
   // Tray items are built once, so a drag is not broken by the screen updating
   Object.keys(items).forEach(k => {
@@ -216,7 +248,7 @@
 
   function place(kind, i) {
     if (!ready(kind) || !fits(kind, i)) return;
-    S.coins -= items[kind].cost;
+    if (spinLevel(S.level)) S.bag[kind]--; else S.coins -= items[kind].cost;
     if (kind === 'bomb') S.bombs[i] = 3;
     else if (kind === 'trap') S.traps[i] = true;
     else if (kind === 'chilli') S.fences[i] = true;
@@ -233,7 +265,7 @@
     }
     else S.cells[i] = { kind, age: 0, mango: 0, coin: 0 };
     // from level 33 the bomb recharges faster, because there are more animals
-    S.wait[kind] = kind === 'bomb' && S.level >= 33 ? 3 : 10;
+    S.wait[kind] = spinLevel(S.level) ? 0 : kind === 'bomb' && S.level >= 33 ? 3 : 10;
     checkAnimals();
     beep(500, 0.1);
     save(); render();
@@ -257,7 +289,7 @@
       S.won = true;
       P.scores[S.level] = S.mangoes;
       P.tries[S.level] = 0;
-      P.reached = Math.max(P.reached, Math.min(40, S.level + 1));
+      P.reached = Math.max(P.reached, Math.min(last, S.level + 1));
       P.max = Math.max(P.max || 31, P.reached);
       saveProgress();
       beep(1500, 0.4);
@@ -292,7 +324,7 @@
   function lose() {
     S.animals = []; S.queue = []; S.lost = true; S.tries++;
     // the third miss closes the later levels again
-    if (S.tries >= 3) { P.tries[S.level] = 0; P.reached = 31; } else P.tries[S.level] = S.tries;
+    if (S.tries >= 3) { P.tries[S.level] = 0; P.reached = setStart(S.level); } else P.tries[S.level] = S.tries;
     saveProgress();
     beep(330, 0.6);
   }
@@ -320,6 +352,7 @@
   function tick() {
     if (!T || !open31 || S.paused || S.lost || S.won || document.hidden) return;
     Object.keys(S.wait).forEach(k => { if (S.wait[k] > 0) S.wait[k]--; });
+    if (S.spinWait > 0) S.spinWait--;
     const every = S.level >= 39 ? 10 : 15;   // coins come faster in the last two levels
     S.cells.forEach(cell => {
       if (!cell || cell.kind !== 'tree') return;
@@ -401,12 +434,14 @@
     $('coins').textContent = S.coins;
     Object.keys(items).forEach(k => {
       const it = items[k], el = $('item-' + k);
-      const note = S.coins < it.cost ? t('coinsNeed', { n: it.cost }) : S.wait[k] ? t('sec', { n: S.wait[k] }) : it.cost ? t('coins', { n: it.cost }) : t('free');
+      const note = spinLevel(S.level) ? '× ' + (S.bag[k] || 0)
+        : S.coins < it.cost ? t('coinsNeed', { n: it.cost }) : S.wait[k] ? t('sec', { n: S.wait[k] }) : it.cost ? t('coins', { n: it.cost }) : t('free');
       el.className = 'item' + (ready(k) ? '' : ' off');
       el.hidden = !usable(k);
       el.innerHTML = '<b>' + it.icon + '</b>' + t(k) + '<small>' + note + '</small>';
     });
-    $('tray').classList.toggle('six', S.level >= 38);
+    $('tray').classList.toggle('six', S.level >= 38 && !spinLevel(S.level));
+    renderSpin();
     S.cells.forEach((cell, i) => {
       const el = $('field').children[i];
       el.querySelector('span').textContent = cell ? items[cell.kind].icon : '';
@@ -421,12 +456,12 @@
     $('pick').value = S.level;
     Array.from($('pick').children).forEach(o => { o.disabled = Number(o.value) > highest(); });
     $('rows').innerHTML = Object.keys(goals).map(Number)
-      .filter(n => P.scores[40] !== undefined || n === S.level)   // all rows only after level 40
+      .filter(n => P.scores[last] !== undefined || n === S.level)   // all rows only after the last level
       .map(n => '<tr><td>' + n + '</td><td>' + goals[n] + ' 🥭</td><td>' + (P.scores[n] ?? '-') + '</td></tr>').join('');
     $('lock').hidden = open31;
     $('lock').textContent = t('locked');
-    ['tray', 'wrap'].forEach(id => { $(id).hidden = !open31; });
-    $('next').hidden = !(S.won && S.level < 40);
+    ['tray', 'wrap', 'controls'].forEach(id => { $(id).hidden = !open31; });
+    $('next').hidden = !(S.won && S.level < last);
     drawAnimals();
     $('goal').textContent = goals[S.level];
     $('tries').textContent = 3 - S.tries;
@@ -434,7 +469,7 @@
     $('banner').hidden = !(S.won || S.lost);
     $('banner').textContent = S.lost ? '💀 ' + t('gameover') : '🏆 ' + t('win');
     $('banner').style.background = S.lost ? '#c62828' : '#2e7d32';
-    $('retry').textContent = t(S.tries >= 3 ? 'from31' : 'retry');
+    $('retry').textContent = t(S.tries >= 3 ? 'from31' : 'retry', { n: setStart(S.level) });
     $('pause').textContent = t(S.paused ? 'resume' : 'pause');
     const left = S.animals.length + S.queue.length;
     const eating = S.animals.find(a => a.eat);
@@ -445,6 +480,7 @@
       : eating ? t('eating', { name: t(eating.type), n: eating.eat })
       : S.animals.length ? t('coming', { n: left })
       : S.level === 31 ? t('start31', { n: goals[31] })
+      : spinLevel(S.level) ? t('startSpin', { n: goals[S.level] })
       : left ? t('goal', { goal: goals[S.level], n: left }) + (S.called ? '' : ' ' + t('needCoins'))
       : t('clear');
   }
@@ -481,8 +517,8 @@
     }
     S = fresh(S.level, S.tries); save(); render();
   };
-  $('retry').onclick = () => { S = S.tries >= 3 ? fresh(31) : fresh(S.level, S.tries); save(); render(); };
-  for (let n = 31; n <= 40; n++) {
+  $('retry').onclick = () => { S = S.tries >= 3 ? fresh(setStart(S.level)) : fresh(S.level, S.tries); save(); render(); };
+  for (let n = 31; n <= last; n++) {
     const o = document.createElement('option');
     o.value = n; o.textContent = n;
     $('pick').appendChild(o);
@@ -497,6 +533,55 @@
     save(); render();
   };
   $('next').onclick = () => { S = fresh(S.level + 1); save(); render(); };
+  // Spin wheel: free every 8 seconds, or at once for 10 coins
+  let shownFor = 0, turn = 0, landing = null;
+  const iconOf = k => prizes[k] || items[k].icon;
+  function buildWheel(level) {
+    if (shownFor === level) return;
+    shownFor = level;
+    $('disc').innerHTML = wheels[level].map((k, i) => '<span style="transform:rotate(' + (i * 45 + 22.5) + 'deg)"><em>' + iconOf(k) + '</em></span>').join('');
+  }
+  function renderSpin() {
+    const on = spinLevel(S.level) && open31;
+    $('spinBox').hidden = !on;
+    if (!on) return;
+    buildWheel(S.level);
+    const over = S.paused || S.lost || S.won || S.pending;
+    const pay = S.spinWait > 0 && S.coins >= 10;
+    $('spinBtn').disabled = !!over || (S.spinWait > 0 && !pay);
+    $('spinBtn').textContent = S.spinWait === 0 ? t('spin') : pay ? t('spinPay') : t('sec', { n: S.spinWait });
+    $('got').textContent = !S.pending && S.got ? t('got', { item: iconOf(S.got) }) : '';
+  }
+  // the result is saved before the wheel turns, so a refresh cannot change it
+  function settle() {
+    const k = S.pending;
+    if (!k) return;
+    S.pending = null; S.got = k;
+    if (k === 'coins') S.coins += 10;
+    else if (k === 'mango') S.mangoes += 3;
+    else if (k === 'again') S.spinWait = 0;
+    else S.bag[k]++;
+    // the mouse starts its countdown once the player has something against it
+    if (S.coins >= 10 || S.bag.trap || S.bag.bomb) S.called = true;
+    beep(1100, 0.2);
+    checkWin(); save(); render();
+  }
+  $('spinBtn').onclick = () => {
+    if (S.pending || S.paused || S.lost || S.won) return;
+    if (S.spinWait > 0) { if (S.coins < 10) return; S.coins -= 10; }
+    const list = wheels[S.level];
+    const want = sure[S.level][S.spins];
+    const i = want ? list.indexOf(want) : Math.floor(Math.random() * list.length);
+    S.spins++; S.pending = list[i]; S.spinWait = 8; S.got = null;
+    const target = (360 - (i * 45 + 22.5)) % 360;
+    turn += 1440 + ((target - turn % 360) + 360) % 360;
+    $('disc').style.transform = 'rotate(' + turn + 'deg)';
+    beep(600, 0.2);
+    save(); render();
+    const round = S;
+    landing = setTimeout(() => { if (S === round) settle(); }, 1300);
+  };
+
   setInterval(tick, 1000);
   // the level tapped on the sea map
   try {
@@ -509,7 +594,7 @@
   } catch (e) {}
   let saved = null;
   try { saved = localStorage.getItem('gameLanguage'); } catch (e) {}
-  if (saved) setLanguage(saved); else chooseScreen();
+  if (saved) setLanguage(saved).then(settle); else chooseScreen();
 </script>
 <p style="font-size:13px;opacity:.7;text-align:center">© 2026 Nellai Rajan. All rights reserved.</p>
 </body>
