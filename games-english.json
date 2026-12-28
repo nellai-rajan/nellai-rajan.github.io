@@ -1,0 +1,21 @@
+{
+  "sea": "🌊 Sea",
+  "title": "Mango Basket",
+  "locked": "Finish Level 42 to open this.",
+  "tries": "Tries",
+  "restart": "Restart",
+  "language": "Language",
+  "win": "EXCELLENT! YOU WIN!",
+  "gameover": "GAME OVER",
+  "back": "Go to Level 41",
+  "retry": "Retry",
+  "start": "Start",
+  "pause": "Pause",
+  "resume": "Resume",
+  "passed": "Level {n} passed!",
+  "out": "All 3 tries are used. Start again from Level 41.",
+  "lost": "Time is up, you touched a bomb or gave up. Tries left: {n}",
+  "paused": "Paused",
+  "find": "Move the basket with your finger. Catch the mangoes, avoid the bombs!",
+  "how": "Catch {n} mangoes in 60 seconds."
+}

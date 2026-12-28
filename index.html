@@ -325,6 +325,9 @@
       const p = JSON.parse(localStorage.getItem('farmProgress')) || {};
       // levels 41 and 42 came after some players had already finished level 40
       if (p.reached === 40 && p.scores && p.scores[40] !== undefined) p.reached = p.max = 41;
+      if (p.reached === 42 && p.scores && p.scores[42] !== undefined) p.reached = p.max = 43;
+      if (p.reached === 43 && p.scores && p.scores[43] !== undefined) p.reached = p.max = 44;
+      if (p.reached === 44 && p.scores && p.scores[44] !== undefined) p.reached = p.max = 45;
       return p;
     } catch (e) { return {}; }
   }
@@ -348,7 +351,7 @@
     if (n >= 31) {
       if (n < current) { $('seaMsg').textContent = tr('passedAlready', { n, m: current }); return; }
       try { localStorage.setItem('farmPick', n); } catch (e) {}
-      location.href = 'farm.html';
+      location.href = n === 43 || n === 44 ? 'games.html' : 'farm.html';
       return;
     }
     let message = '';

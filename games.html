@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mango Basket - Levels 43 and 44</title>
+<link rel="stylesheet" href="anim.css">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2658904906539710"
+     crossorigin="anonymous"></script>
+<style>
+  body{font-family:system-ui,sans-serif;text-align:center;margin:0;padding:12px;background:linear-gradient(#f3f8ee,#fdf6e0);min-height:100vh;box-sizing:border-box;color:#222}
+  button{font-size:16px;padding:10px 16px;border-radius:12px;border:1px solid #6a1b9a;background:#fff;cursor:pointer}
+  [hidden]{display:none!important}
+  #game{max-width:400px;margin:0 auto}
+  #bar{display:flex;justify-content:space-between;align-items:center}
+  #bar a{padding:8px 14px;font-size:14px;text-decoration:none;color:#222;background:#fff;border:1px solid #6a1b9a;border-radius:12px}
+  h2{font-size:28px;margin:16px 0 8px;color:#6a1b9a}
+  #hud{display:inline-block;margin:4px 0 10px;padding:8px 18px;border-radius:99px;background:#6a1b9a;color:#fff}
+  #pond{width:100%;max-width:360px;border-radius:16px;touch-action:none;background:linear-gradient(#bde6ff,#e8f7d0 85%,#7cb342);box-shadow:0 8px 22px #0003}
+  #banner{font-size:30px;font-weight:bold;padding:14px;margin:10px auto;border-radius:12px;color:#fff}
+  #msg{margin:12px 0;padding:10px 14px;border-radius:14px;background:#fff;border-left:5px solid #ffb300;text-align:left;line-height:1.5}
+  #lock{margin:20px 0;font-size:18px}
+  #game #bar button{margin:0;padding:8px 14px;font-size:14px;border:1px solid #6a1b9a;box-shadow:none}
+</style>
+</head>
+<body>
+<div id="langScreen" hidden>
+  <h2>Select language<br>மொழியைத் தேர்ந்தெடுக்கவும்<br>भाषा चुनें</h2>
+  <p><button data-lang="tamil">தமிழ்</button> <button data-lang="english">English</button> <button data-lang="hindi">हिन्दी</button></p>
+</div>
+<div id="game" hidden>
+  <div id="bar"><a href="index.html" data-t="sea"></a><button id="changeLang">🌐</button></div>
+  <h2><span data-t="title"></span> <span id="num"></span></h2>
+  <p id="lock" data-t="locked" hidden></p>
+  <div id="play">
+    <p id="hud">⏱ <b id="time">60</b> &nbsp; 🥭 <b id="count">0</b> / <b id="goal">20</b> &nbsp; <span data-t="tries"></span>: <b id="tries">3</b></p>
+    <canvas id="pond" width="320" height="400"></canvas>
+    <div id="banner" hidden></div>
+    <p id="msg" aria-live="polite"></p>
+    <p><button id="start"></button> <button id="pause" hidden></button> <button id="restart" data-t="restart"></button></p>
+  </div>
+</div>
+<p style="font-size:13px;opacity:.7">© 2026 Nellai Rajan. All rights reserved.</p>
+<script>
+  const $ = id => document.getElementById(id);
+  const SECONDS = 60;
+  // 44 asks for more, drops faster and has more bombs
+  const SETUP = { 43: { target: 20, speed: 140, every: 0.75, bombs: 0.22 }, 44: { target: 30, speed: 200, every: 0.6, bombs: 0.34 } };
+  let P = { reached: 31, tries: {}, scores: {} };
+  try { P = Object.assign(P, JSON.parse(localStorage.getItem('farmProgress')) || {}); } catch (e) {}
+  // these levels came after some players had already finished the one before
+  if (P.reached === 42 && P.scores[42] !== undefined) P.reached = P.max = 43;
+  if (P.reached === 43 && P.scores[43] !== undefined) P.reached = P.max = 44;
+  const LEVEL = Math.min(44, Math.max(43, P.reached)), L = SETUP[LEVEL];
+  const saveProgress = () => { try { localStorage.setItem('farmProgress', JSON.stringify(P)); } catch (e) {} };
+  const open = P.reached >= LEVEL;
+
+  const fresh = () => ({ level: LEVEL, left: SECONDS, count: 0, x: 160, falling: [], next: 0.5, started: false, paused: false, over: '' });
+  let S = fresh(), T = null, audio = null;
+  try { S = Object.assign(S, JSON.parse(localStorage.getItem('basketRound')) || {}); } catch (e) {}
+  if (S.level !== LEVEL) S = fresh();
+  const save = () => { try { localStorage.setItem('basketRound', JSON.stringify(S)); } catch (e) {} };
+  const tries = () => P.tries[LEVEL] || 0;
+
+  function beep(freq, length) {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      audio.resume();
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.2, audio.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + length);
+      o.connect(g); g.connect(audio.destination);
+      o.start(); o.stop(audio.currentTime + length);
+    } catch (e) {}
+  }
+
+  // the basket follows the finger or the mouse
+  const pond = $('pond'), pen = pond.getContext('2d');
+  function move(e) {
+    if (!S.started || S.paused || S.over) return;
+    const box = pond.getBoundingClientRect();
+    S.x = Math.max(34, Math.min(286, (e.clientX - box.left) * 320 / box.width));
+  }
+  pond.addEventListener('pointerdown', move);
+  pond.addEventListener('pointermove', move);
+
+  function step(dt) {
+    S.left -= dt;
+    S.next -= dt;
+    if (S.next <= 0) {
+      S.next = L.every;
+      S.falling.push({ bomb: Math.random() < L.bombs, x: 30 + Math.random() * 260, y: -20 });
+    }
+    S.falling.forEach(f => {
+      f.y += L.speed * dt;
+      if (f.gone || f.y < 340 || f.y > 375 || Math.abs(f.x - S.x) > (f.bomb ? 30 : 42)) return;
+      f.gone = true;
+      if (S.over) return;
+      if (f.bomb) { beep(150, 0.6); lose(); return; }
+      S.count++; beep(880, 0.12);
+      if (S.count >= L.target) win();
+      save(); render();
+    });
+    S.falling = S.falling.filter(f => !f.gone && f.y < 420);
+    if (S.left <= 0 && !S.over) { S.left = 0; lose(); }
+  }
+
+  function draw() {
+    pen.clearRect(0, 0, 320, 400);
+    pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.font = '34px serif';
+    S.falling.forEach(f => pen.fillText(f.bomb ? '💣' : '🥭', f.x, f.y));
+    pen.font = '58px serif';
+    pen.fillText('🧺', S.x, 366);
+  }
+
+  let before = 0, secondShown = 0;
+  function loop(now) {
+    const dt = Math.min(0.05, (now - before) / 1000 || 0);
+    before = now;
+    if (T && open && S.started && !S.paused && !S.over && !document.hidden) {
+      step(dt);
+      const second = Math.ceil(S.left);
+      if (second !== secondShown) { secondShown = second; save(); render(); }
+      else if (S.over) render();
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  function win() {
+    S.over = 'win';
+    P.scores[LEVEL] = Math.ceil(S.left);
+    save();
+    P.tries[LEVEL] = 0;
+    P.reached = Math.max(P.reached, Math.min(45, LEVEL + 1));
+    P.max = Math.max(P.max || 41, P.reached);
+    saveProgress();
+    beep(1500, 0.4);
+    try { localStorage.setItem('farmWon', LEVEL); } catch (e) {}
+    setTimeout(() => { location.href = 'index.html'; }, 2500);
+  }
+
+  // the third miss goes back to the first level of this set
+  function lose() {
+    S.over = 'lost';
+    const n = tries() + 1;
+    if (n >= 3) { P.tries[LEVEL] = 0; P.reached = 41; S.over = 'out'; } else P.tries[LEVEL] = n;
+    saveProgress(); save();
+    beep(330, 0.6);
+  }
+
+  const t = (key, n) => T[key].replace('{n}', n);
+
+  function render() {
+    if (!T) return;
+    $('lock').hidden = open || !!S.over;
+    $('play').hidden = !open && !S.over;
+    $('time').textContent = Math.ceil(S.left);
+    $('count').textContent = S.count;
+    $('goal').textContent = L.target;
+    $('num').textContent = LEVEL;
+    $('tries').textContent = S.over === 'out' ? 0 : 3 - tries();
+    $('banner').hidden = !S.over;
+    $('banner').textContent = S.over === 'win' ? '🏆 ' + t('win') : '💀 ' + t('gameover');
+    $('banner').style.background = S.over === 'win' ? '#2e7d32' : '#c62828';
+    $('start').hidden = S.over === 'win' || (S.started && !S.over);
+    $('start').textContent = t(S.over === 'out' ? 'back' : S.over === 'lost' ? 'retry' : 'start');
+    $('pause').hidden = !S.started || !!S.over;
+    $('pause').textContent = t(S.paused ? 'resume' : 'pause');
+    $('restart').hidden = !S.started || !!S.over;
+    $('msg').textContent = S.over === 'win' ? t('passed', LEVEL)
+      : S.over === 'out' ? t('out')
+      : S.over === 'lost' ? t('lost', 3 - tries())
+      : S.paused ? t('paused')
+      : S.started ? t('find') : t('how', L.target);
+  }
+
+  $('start').onclick = () => {
+    if (S.over === 'out') { try { localStorage.removeItem('basketRound'); } catch (e) {} location.href = 'index.html'; return; }
+    if (S.over) S = fresh();
+    S.started = true; beep(800, 0.1); save(); render();
+  };
+  $('pause').onclick = () => { S.paused = !S.paused; save(); render(); };
+  // giving up a round costs a try, so the round cannot be restarted for free
+  $('restart').onclick = () => { if (S.started && !S.over) { lose(); render(); } };
+  function chooseScreen() { T = null; $('game').hidden = true; $('langScreen').hidden = false; }
+  async function setLanguage(name) {
+    try {
+      const response = await fetch('games-' + name + '.json');
+      if (!response.ok) throw new Error(response.status);
+      T = await response.json();
+    } catch (e) { chooseScreen(); return; }
+    try { localStorage.setItem('gameLanguage', name); } catch (e) {}
+    document.documentElement.lang = { tamil: 'ta', hindi: 'hi', english: 'en' }[name];
+    document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+    $('changeLang').textContent = '🌐 ' + t('language');
+    $('langScreen').hidden = true;
+    $('game').hidden = false;
+    render();
+  }
+  document.querySelectorAll('[data-lang]').forEach(b => { b.onclick = () => setLanguage(b.dataset.lang); });
+  $('changeLang').onclick = chooseScreen;
+  // a finished round is not shown again
+  if (open && (S.over === 'win' || S.over === 'out')) S = fresh();
+  document.addEventListener('visibilitychange', () => { if (document.hidden && S.started && !S.over) { S.paused = true; save(); render(); } });
+  let saved = null;
+  try { saved = localStorage.getItem('gameLanguage'); } catch (e) {}
+  if (saved) setLanguage(saved); else chooseScreen();
+</script>
+</body>
+</html>

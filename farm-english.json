@@ -42,5 +42,8 @@
   "spin": "SPIN",
   "spinPay": "Spin now (10 coins)",
   "got": "You got {item}",
-  "startSpin": "Spin the wheel, drag what you win onto the field and collect {n} mangoes."
+  "startSpin": "Spin the wheel, drag what you win onto the field and collect {n} mangoes.",
+  "ice": "Ice",
+  "dragon": "Dragon",
+  "dragonHint": "Dragon! Freeze it with ice, then hit it with 2 bombs."
 }
