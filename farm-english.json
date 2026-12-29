@@ -1,6 +1,4 @@
 {
-  "chilli": "Chilli fence",
-  "fire": "Fire",
   "title": "Mango Farm",
   "level": "Level",
   "tries": "Tries",
@@ -25,7 +23,7 @@
   "elephant": "Elephant",
   "paused": "Paused",
   "lost3": "You lost! All 3 tries are used.",
-  "lost": "An animal ate a tree and escaped. Tries left: {n}",
+  "lost": "An animal got away. Tries left: {n}",
   "pass": "Level {n} passed!",
   "eating": "{name} is eating a tree! {n} sec. Place a bomb!",
   "coming": "Animals are coming! Place a bomb or a trap. Left: {n}",
@@ -45,10 +43,11 @@
   "startSpin": "Spin the wheel, drag what you win onto the field and collect {n} mangoes.",
   "ice": "Ice",
   "dragon": "Dragon",
-  "dragonHint": "Dragon! Freeze it with ice, then hit it with 2 bombs.",
-  "linebomb": "Line bomb",
+  "dragonHint": "Dragon! Stop it with 2 bombs or a trap. Ice freezes its line.",
+  "linebomb": "↔ Line bomb",
   "reddragon": "Red dragon",
-  "redHint": "Red dragon! It eats a tree in 2 seconds. Use the line bomb, or ice and 3 bombs.",
+  "redHint": "Red dragon! It eats a tree in 2 seconds. Use 3 bombs, a trap or a line bomb.",
   "wait": "All 3 tries are used. Level {l} opens again in {n} minutes.",
-  "unlocked": "The wait is over. Press Retry."
+  "unlocked": "The wait is over. Press Retry.",
+  "vline": "↕ Line bomb"
 }

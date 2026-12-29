@@ -15,7 +15,7 @@
   .item b{display:block;font-size:30px}.item small{display:block;font-size:12px}
   .item{font-size:13px;overflow-wrap:anywhere;padding:6px 2px}
   .item.off{opacity:.4;border-color:#999;background:#eee}
-  #field{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:360px;margin:0 auto;padding:8px;background:#8bc34a;border-radius:12px}
+  #field{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:360px;margin:0 auto;padding:8px;background:#8bc34a;border-radius:12px}
   .cell{position:relative;aspect-ratio:1;background:#a1887f;border-radius:8px;font-size:34px;display:flex;align-items:center;justify-content:center}
   .drop{position:absolute;font-size:16px;padding:2px 4px;border:1px solid #555;border-radius:12px;background:#fff;color:#222}
   .mango{top:-2px;right:-2px}.coin{bottom:-2px;left:-2px}
@@ -45,11 +45,7 @@
   #msg:empty{display:none}
   #controls{display:flex;gap:10px}
   #game #controls button{flex:1;border:0;border-radius:99px;padding:12px;font-weight:bold;color:#fff;background:linear-gradient(135deg,#43a047,#2e7d32);box-shadow:0 4px 0 #1b5e20}
-  #tray.six{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-  #tray.six .item{max-width:none}#tray.six .item b{font-size:22px}
   #tray[hidden]{display:none}
-  .animal.fleeing{transform:translate(-50%,-50%) scaleX(-1)}
-  .animal.stunned{filter:sepia(1) saturate(4) hue-rotate(-40deg)}.stunned .legs{animation:none}
   .flame{position:absolute;font-size:44px;pointer-events:none;z-index:6;animation:flame .9s ease-out both}
   @keyframes flame{from{transform:scale(.4)}to{transform:scale(1.4);opacity:0}}
   #spinBox{margin:4px 0 10px}
@@ -64,9 +60,15 @@
   #game #spinBtn:disabled{background:#bbb;box-shadow:none}
   #got{min-height:1.4em;margin:6px 0 0;font-weight:bold}
   .animal.frozen{filter:hue-rotate(80deg) brightness(1.4) saturate(.8)}.frozen .legs{animation:none}
-  #tray.many{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
-  #tray.many .item{max-width:none;min-width:0;padding:4px 1px;font-size:11px;overflow-wrap:anywhere}
-  #tray.many .item b{font-size:20px}#tray.many .item small{font-size:10px}
+  .cell u .range{display:flex;gap:2px;justify-content:center;margin-top:2px}
+  .cell u s{display:block;width:12px;height:7px;border-radius:2px;background:#bbb;border:1px solid #333;text-decoration:none}
+  .cell u s.on{background:#d32f2f}
+  .cell u em{display:block;font:bold 12px/1.1 system-ui,sans-serif;font-style:normal;color:#111;background:#fff;border-radius:6px;padding:0 4px}
+  #tray{gap:3px}
+  #game #tray .item{position:relative;flex:1 1 0;min-width:0;max-width:80px;padding:5px 0}
+  #tray .item b{font-size:23px;line-height:1.3}
+  #tray .item small{font-size:10px;white-space:nowrap}
+  #tray .item em{position:absolute;top:0;right:1px;font:bold 14px/1 system-ui,sans-serif;font-style:normal;color:#b71c1c}
 </style>
 <link rel="stylesheet" href="anim.css">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2658904906539710"
@@ -81,7 +83,7 @@
 <div id="bar"><a href="index.html" data-t="back30"></a><button id="changeLang">🌐</button></div>
 <h2 data-t="title"></h2>
 <p><label><span data-t="level"></span> <select id="pick"></select></label> <button id="next" data-t="next" hidden></button></p>
-<p id="hud">🥭 <b id="mangoes">0</b> / <b id="goal">15</b> &nbsp; 🪙 <b id="coins">0</b> &nbsp; <span data-t="tries"></span>: <b id="tries">3</b></p>
+<p id="hud">🥭 <b id="mangoes">0</b> / <b id="goal">15</b> <span id="kills">&nbsp; 🐾 <b id="stopped">0</b> / <b id="total">0</b></span> &nbsp; 🪙 <b id="coins">0</b> &nbsp; <span data-t="tries"></span>: <b id="tries">3</b></p>
 <table><thead><tr><th data-t="level"></th><th data-t="target"></th><th data-t="score"></th></tr></thead><tbody id="rows"></tbody></table>
 <div id="lock" hidden></div>
 <div id="spinBox" hidden>
@@ -151,21 +153,19 @@
   const items = {
     tree: { icon: '🌳', cost: 0 },
     bomb: { icon: '💣', cost: 10 },
-    trap: { icon: '🪤', cost: 20 },
-    magnet: { icon: '🧲', cost: 30 },
-    chilli: { icon: '🌶️', cost: 15 },
-    fire: { icon: '🔥', cost: 25 },
-    ice: { icon: '❄️', cost: 20 },
-    linebomb: { icon: '🧨', cost: 30 }
+    trap: { icon: '🪤', cost: 30 },
+    magnet: { icon: '🧲', cost: 25 },
+    ice: { icon: '❄️', cost: 15 },
+    linebomb: { icon: '🧨', cost: 25 },
+    vline: { icon: '🚀', cost: 25 }
   };
   // hp = bombs needed to kill, eat = seconds per tree, speed = cells per second
   const kinds = {
-    mouse: { hp: 1, eat: 10, speed: 0.25, width: 21, trap: true },
-    pig: { hp: 2, eat: 7, speed: 0.22, width: 27, trap: true },
-    elephant: { hp: 3, eat: 5, speed: 0.15, width: 36, trap: false },
-    // bombs only hurt the dragon while ice holds it
-    dragon: { hp: 2, eat: 3, speed: 0.2, width: 34, trap: false },
-    reddragon: { hp: 3, eat: 2, speed: 0.22, width: 40, trap: false }
+    mouse: { hp: 1, eat: 10, speed: 0.25, width: 21 },
+    pig: { hp: 1, eat: 7, speed: 0.22, width: 27 },
+    elephant: { hp: 2, eat: 5, speed: 0.15, width: 36 },
+    dragon: { hp: 2, eat: 3, speed: 0.2, width: 34 },
+    reddragon: { hp: 3, eat: 2, speed: 0.22, width: 40 }
   };
   const goals = { 31: 15, 32: 60, 33: 60, 34: 70, 35: 70, 36: 80, 37: 90, 38: 90, 39: 100, 40: 120, 41: 15, 42: 25, 45: 50, 46: 30, 47: 45, 48: 60, 49: 70, 50: 80,
     51: 60, 52: 70, 53: 70, 54: 80, 55: 80, 56: 90, 57: 90, 58: 100, 59: 110, 60: 120 };
@@ -233,16 +233,33 @@
   if (P.reached === 50 && P.scores[50] !== undefined) { P.reached = P.max = 51; saveProgress(); }
   const highest = () => P.reached;
 
-  const noWait = () => ({ tree: 0, bomb: 0, trap: 0, magnet: 0, chilli: 0, fire: 0, ice: 0, linebomb: 0 });
+  const COLS = 5, ROWS = 5, CELLS = COLS * ROWS;
+  const TRAP_KILLS = 3;   // a trap is used up after this many animals
+  // every level with animals gets ten percent more of them, rounded up
+  function crowded(queue) {
+    const usual = queue.filter(q => !q.boss);
+    const extra = usual.slice(0, Math.ceil(usual.length / 10)).map(q => ({ ...q, in: q.in + 8 }));
+    return queue.concat(extra);
+  }
+  const animalsIn = n => crowded(plan(n)).length;
+  const noWait = () => ({ tree: 0, bomb: 0, trap: 0, magnet: 0, ice: 0, linebomb: 0, vline: 0 });
   const fresh = (level = 31, tries = P.tries[level] || 0) => ({ level, tries, lost: false, mangoes: 0, coins: 0, paused: false, won: false, called: false,
-    animals: [], queue: plan(level), bombs: Array(20).fill(null), traps: Array(20).fill(false),
-    fences: Array(20).fill(false),
-    wait: noWait(), bag: { tree: 0, bomb: 0, trap: 0, magnet: 0 }, spinWait: 0, spins: 0, pending: null, got: null, cells: Array(20).fill(null) });
+    animals: [], queue: crowded(plan(level)), total: crowded(plan(level)).length, bombs: Array(CELLS).fill(null), traps: Array(CELLS).fill(0),
+    wait: noWait(), bag: { tree: 0, bomb: 0, trap: 0, magnet: 0 }, spinWait: 0, spins: 0, pending: null, got: null, cells: Array(CELLS).fill(null) });
   let S = fresh(), drag = null, audio = null;
   try { S = Object.assign(S, JSON.parse(localStorage.getItem('farmRound')) || {}); } catch (e) {}
-  S.wait = Object.assign(noWait(), S.wait);   // a round saved before chilli and fire existed
-  // the items against elephants appear only where elephants do
-  const usable = k => spinLevel(S.level) ? wheels[S.level].includes(k) : (k !== 'magnet' || S.level >= 33) && ((k !== 'chilli' && k !== 'fire') || (S.level >= 38 && S.level <= 40) || S.level >= 46) && (k !== 'ice' || S.level >= 45) && (k !== 'linebomb' || S.level >= 50);
+  S.wait = Object.assign(noWait(), S.wait);   // a round saved before an item existed
+  // a trap saved by the older game has all its catches left
+  if (S.total === undefined) S.total = S.queue.length + S.animals.length;
+  S.traps = S.traps.map(v => v === true ? TRAP_KILLS : v || 0);
+  // a round saved on the older field of four columns keeps everything in its place
+  if (S.cells.length < CELLS) {
+    const wider = (list, empty) => Array.from({ length: CELLS }, (_, i) => i % COLS < 4 ? list[Math.floor(i / COLS) * 4 + i % COLS] : empty);
+    S.cells = wider(S.cells, null); S.bombs = wider(S.bombs, null); S.traps = wider(S.traps, 0);
+    S.animals.forEach(a => { if (a.eat) a.tree = Math.floor(a.tree / 4) * COLS + a.tree % 4; });
+  }
+  // from level 32 the magnet, ice and line bombs can all be bought
+  const usable = k => spinLevel(S.level) ? wheels[S.level].includes(k) : !['magnet', 'ice', 'linebomb', 'vline'].includes(k) || S.level >= 32;
   const save = () => { try { localStorage.setItem('farmRound', JSON.stringify(S)); } catch (e) {} };
 
   function beep(freq, length) {
@@ -292,48 +309,36 @@
     stopDrag();
   });
 
-  // Elephants close enough to a cell to feel a bomb or a fire there
+  // Animals close enough to a cell to feel a bomb there
   const near = (a, i) => Math.abs(col(i) - a.x) <= 1.2 && Math.abs(row(i) - a.y) <= 1;
-  const scared = i => S.animals.filter(a => a.type === 'elephant' && !a.flee && near(a, i));
   const isDragon = a => a.type === 'dragon' || a.type === 'reddragon';
-  const dragons = i => S.animals.filter(a => isDragon(a) && near(a, i));
   // every animal on the field along one horizontal line
-  const inLine = i => S.animals.filter(a => a.y === row(i) && a.x <= 4);
-  // Trees, traps and chilli need an empty cell. A bomb can also go on a tree's cell.
-  // Fire is only used up if an elephant is near enough to see it.
+  const inLine = i => S.animals.filter(a => a.y === row(i) && a.x <= COLS);
+  // and along one vertical line
+  const inColumn = i => S.animals.filter(a => a.x >= -0.5 && a.x <= COLS - 0.5 && Math.round(a.x) === col(i));
+  // Trees and traps need an empty cell. A bomb can also go on a tree's cell.
+  // Ice and line bombs are only used up if their line has an animal.
   const fits = (kind, i) => kind === 'bomb' ? S.bombs[i] === null
-    : kind === 'fire' ? scared(i).length > 0
-    : kind === 'ice' ? dragons(i).length > 0
-    : kind === 'linebomb' ? inLine(i).length > 0
-    : !S.cells[i] && !S.traps[i] && !S.fences[i];
+    : kind === 'ice' || kind === 'linebomb' ? inLine(i).length > 0
+    : kind === 'vline' ? inColumn(i).length > 0
+    : !S.cells[i] && !S.traps[i];
 
   function place(kind, i) {
     if (!ready(kind) || !fits(kind, i)) return;
     if (spinLevel(S.level)) S.bag[kind]--; else S.coins -= items[kind].cost;
     if (kind === 'bomb') S.bombs[i] = 3;
-    else if (kind === 'trap') S.traps[i] = true;
-    else if (kind === 'chilli') S.fences[i] = true;
-    else if (kind === 'ice') { dragons(i).forEach(a => { a.stun = 8; a.eat = 0; }); beep(2200, 0.4); }
-    else if (kind === 'linebomb') {
-      inLine(i).forEach(a => { a.hp = 0; });
-      for (let c = 0; c < 4; c++) {
+    else if (kind === 'trap') S.traps[i] = TRAP_KILLS;
+    else if (kind === 'ice') { inLine(i).forEach(a => { a.stun = 15; a.eat = 0; }); beep(2200, 0.4); }
+    else if (kind === 'linebomb' || kind === 'vline') {
+      (kind === 'vline' ? inColumn(i) : inLine(i)).forEach(a => { a.hp = 0; });
+      const line = kind === 'vline' ? Array.from({ length: ROWS }, (_, r) => r * COLS + col(i)) : Array.from({ length: COLS }, (_, c) => row(i) * COLS + c);
+      line.forEach(n => {
         const flash = document.createElement('b');
         flash.className = 'flame'; flash.textContent = '💥';
-        $('field').children[row(i) * 4 + c].appendChild(flash);
+        $('field').children[n].appendChild(flash);
         setTimeout(() => flash.remove(), 900);
-      }
+      });
       removeDead(); beep(90, 0.8);
-    }
-    else if (kind === 'fire') {
-      // one fire frightens one elephant, the nearest, and is then gone
-      const far = a => Math.hypot(col(i) - a.x, row(i) - a.y);
-      const a = scared(i).sort((p, q) => far(p) - far(q))[0];
-      a.flee = true; a.eat = 0; a.stun = 0;
-      const flame = document.createElement('b');
-      flame.className = 'flame'; flame.textContent = '🔥';
-      $('field').children[i].appendChild(flame);
-      setTimeout(() => flame.remove(), 900);
-      beep(120, 0.6);
     }
     else S.cells[i] = { kind, age: 0, mango: 0, coin: 0 };
     // from level 33 the bomb recharges faster, because there are more animals
@@ -371,29 +376,28 @@
     }
   }
 
-  // Positions are in cells: 4 columns and 5 rows. Animals walk left to right.
-  const col = i => i % 4, row = i => Math.floor(i / 4);
-  const at = a => Math.round(a.x) + a.y * 4;
+  // Positions are in cells: COLS columns and ROWS rows. Animals walk left to right.
+  const col = i => i % COLS, row = i => Math.floor(i / COLS);
+  const at = a => Math.round(a.x) + a.y * COLS;
   let nextId = Date.now();
-  const newAnimal = (type, hp = kinds[type].hp) => ({ id: nextId++, type, hp, x: -0.6, y: Math.floor(Math.random() * 5), eat: 0 });
+  const newAnimal = (type, hp = kinds[type].hp) => ({ id: nextId++, type, hp, x: -0.6, y: Math.floor(Math.random() * ROWS), eat: 0 });
 
   function removeDead() {
     const before = S.animals.length;
     S.animals = S.animals.filter(a => a.hp > 0);
     if (S.animals.length < before) { beep(300, 0.3); checkWin(); }
   }
-  // A trap kills a mouse or a pig that steps into its cell. It does not stop an elephant.
+  // A trap kills any animal that steps into its cell, three animals in all
   function checkAnimals() {
     S.animals.forEach(a => {
-      if (a.x < -0.5 || a.x > 3.5) return;
-      if (kinds[a.type].trap && S.traps[at(a)]) a.hp = 0;
-      // chilli only holds an elephant for 20 seconds
-      if (a.type === 'elephant' && !a.flee && S.fences[at(a)]) { S.fences[at(a)] = false; a.stun = 20; a.eat = 0; beep(700, 0.3); }
+      if (a.hp <= 0 || a.x < -0.5 || a.x > COLS - 0.5) return;
+      if (S.traps[at(a)] > 0) { a.hp = 0; S.traps[at(a)]--; }
     });
     removeDead();
   }
 
   function lose() {
+    S.stopped = S.total - S.animals.length - S.queue.length;
     S.animals = []; S.queue = []; S.lost = true;
     // practising a level that is already passed costs nothing
     if (S.level < P.reached) { saveProgress(); beep(330, 0.6); return; }
@@ -408,8 +412,7 @@
 
   function walk(a) {
     const k = kinds[a.type];
-    if (a.flee) { a.x = Math.round((a.x - 0.5) * 100) / 100; return; }
-    if (a.stun) { a.stun--; return; }   // held by chilli or ice
+    if (a.stun) { a.stun--; return; }   // frozen by ice
     if (a.eat) {
       const cell = S.cells[a.tree];
       if (!cell) a.eat = 0;
@@ -419,8 +422,8 @@
     const before = a.x;
     a.x = Math.round((a.x + k.speed) * 100) / 100;
     // stop at the next tree on its line and eat it
-    for (let c = 0; c < 4; c++) {
-      const i = a.y * 4 + c;
+    for (let c = 0; c < COLS; c++) {
+      const i = a.y * COLS + c;
       if (before < c && a.x >= c && S.cells[i]) { a.x = c; a.tree = i; a.eat = k.eat; break; }
     }
   }
@@ -448,14 +451,8 @@
     }
     S.animals.forEach(walk);
     checkAnimals();
-    // an animal that leaves after eating ends the game; otherwise it comes back later
-    const gone = S.animals.filter(a => a.x > 4);
-    if (gone.some(a => a.ate) && !S.won) lose();
-    gone.forEach(a => { if (!S.lost) S.queue.push({ type: a.type, in: 8 }); });
-    S.animals = S.animals.filter(a => a.x <= 4);
-    // a frightened elephant comes back after 20 seconds, still hurt
-    S.animals.filter(a => a.flee && a.x < -0.7).forEach(a => S.queue.push({ type: a.type, in: 21, hp: a.hp }));
-    S.animals = S.animals.filter(a => !(a.flee && a.x < -0.7));
+    // one animal getting off the field ends the game, whether it ate a tree or not
+    if (S.animals.some(a => a.x > COLS) && !S.won) lose();
     if (S.called && !S.lost) {
       // the last dragon counts down only when nothing else is left
       const alone = !S.animals.length && S.queue.every(q => q.boss);
@@ -469,7 +466,7 @@
       if (fuse === 0) { S.bombs[i] = null; return; }
       if (--S.bombs[i] > 0) return;
       beep(200, 0.5);
-      S.animals.forEach(a => { if (near(a, i) && (!isDragon(a) || a.stun)) a.hp--; });
+      S.animals.forEach(a => { if (near(a, i)) a.hp--; });
       removeDead();
     });
     checkWin();
@@ -484,18 +481,18 @@
       let el = shown[a.id];
       if (!el) {
         el = shown[a.id] = document.createElement('div');
-        el.style.width = kinds[a.type].width + '%';
+        el.style.width = kinds[a.type].width * 0.85 + '%';
         el.innerHTML = $('t-' + a.type).innerHTML;
         $('zoo').appendChild(el);
       }
-      el.className = 'animal' + (a.eat ? ' eating' : '') + (a.flee ? ' fleeing' : '') + (a.stun ? (isDragon(a) ? ' frozen' : ' stunned') : '');
-      el.style.left = (a.x + 0.5) * 25 + '%';
-      el.style.top = (a.y + 0.5) * 20 + '%';
+      el.className = 'animal' + (a.eat ? ' eating' : '') + (a.stun ? ' frozen' : '');
+      el.style.left = (a.x + 0.5) * 100 / COLS + '%';
+      el.style.top = (a.y + 0.5) * 100 / ROWS + '%';
     });
   }
 
   // Field cells are built once; only their contents change
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < CELLS; i++) {
     const el = document.createElement('div');
     el.className = 'cell'; el.dataset.i = i;
     el.innerHTML = '<span></span><i></i><u></u><button class="drop mango"></button><button class="drop coin"></button>';
@@ -517,15 +514,19 @@
         : S.coins < it.cost ? t('coinsNeed', { n: it.cost }) : S.wait[k] ? t('sec', { n: S.wait[k] }) : it.cost ? t('coins', { n: it.cost }) : t('free');
       el.className = 'item' + (ready(k) ? '' : ' off');
       el.hidden = !usable(k);
-      el.innerHTML = '<b>' + it.icon + '</b>' + t(k) + '<small>' + note + '</small>';
+      // one row of small buttons: the picture and the price, the name is read out
+      const short = spinLevel(S.level) ? note : S.coins >= it.cost && S.wait[k] ? '⏳' + S.wait[k] : it.cost ? '🪙' + it.cost : '🆓';
+      el.title = t(k) + ' - ' + note;
+      el.setAttribute('aria-label', el.title);
+      el.innerHTML = '<b>' + it.icon + '</b>' + (k === 'linebomb' ? '<em>↔</em>' : k === 'vline' ? '<em>↕</em>' : '') + '<small>' + short + '</small>';
     });
-    $('tray').classList.toggle('six', S.level >= 38 && S.level < 46 && !spinLevel(S.level));
-    $('tray').classList.toggle('many', S.level >= 46);
     renderSpin();
     S.cells.forEach((cell, i) => {
       const el = $('field').children[i];
       el.querySelector('span').textContent = cell ? items[cell.kind].icon : '';
-      el.querySelector('u').textContent = S.traps[i] ? '🪤' : S.fences[i] ? '🌶️' : '';
+      const trap = el.querySelector('u'), left = S.traps[i];
+      // the bar shows how many more animals this trap can catch
+      trap.innerHTML = left ? '🪤<span class="range">' + Array.from({ length: TRAP_KILLS }, (_, k) => '<s' + (k < left ? ' class="on"' : '') + '></s>').join('') + '</span><em>' + left + '/' + TRAP_KILLS + '</em>' : '';
       el.querySelector('i').textContent = S.bombs[i] === null ? '' : S.bombs[i] === 0 ? '💥' : '💣';
       const mango = el.querySelector('.mango'), coin = el.querySelector('.coin');
       mango.hidden = !(cell && cell.mango);
@@ -537,13 +538,17 @@
     Array.from($('pick').children).forEach(o => { o.disabled = Number(o.value) > highest(); });
     $('rows').innerHTML = Object.keys(goals).map(Number)
       .filter(n => P.scores[last] !== undefined || n === S.level)   // all rows only after the last level
-      .map(n => '<tr><td>' + n + '</td><td>' + goals[n] + ' 🥭</td><td>' + (P.scores[n] ?? '-') + '</td></tr>').join('');
+      .map(n => '<tr><td>' + n + '</td><td>' + goals[n] + ' 🥭' + (animalsIn(n) ? ' + ' + animalsIn(n) + ' 🐾' : '') + '</td><td>' + (P.scores[n] ?? '-') + '</td></tr>').join('');
     $('lock').hidden = open31;
     $('lock').textContent = t('locked');
     ['tray', 'wrap', 'controls'].forEach(id => { $(id).hidden = !open31; });
     $('next').hidden = !(S.won && S.level < last && S.level !== 42);
     drawAnimals();
     $('goal').textContent = goals[S.level];
+    // the animals are the second half of the target: every one has to be stopped
+    $('kills').hidden = !S.total;
+    $('total').textContent = S.total;
+    $('stopped').textContent = S.lost ? S.stopped || 0 : S.total - S.animals.length - S.queue.length;
     $('tries').textContent = 3 - S.tries;
     const wait = waiting();
     $('retry').hidden = !(S.lost || wait);
