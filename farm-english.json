@@ -48,5 +48,7 @@
   "dragonHint": "Dragon! Freeze it with ice, then hit it with 2 bombs.",
   "linebomb": "Line bomb",
   "reddragon": "Red dragon",
-  "redHint": "Red dragon! It eats a tree in 2 seconds. Use the line bomb, or ice and 3 bombs."
+  "redHint": "Red dragon! It eats a tree in 2 seconds. Use the line bomb, or ice and 3 bombs.",
+  "wait": "All 3 tries are used. Level {l} opens again in {n} minutes.",
+  "unlocked": "The wait is over. Press Retry."
 }

@@ -142,6 +142,7 @@
 </div>
 <p id="links"><a href="how-to-play.html" data-t="howto">How to play</a> | <a href="tips.html" data-t="tips">Game tips</a> | <a href="about.html" data-t="about">About</a> | <a href="privacy.html" data-t="privacy">Privacy Policy</a></p>
 
+<script src="day.js"></script>
 <script>
   const $ = id => document.getElementById(id);
   const values = [10, 50, 20, 100, 0, 30, 70, 5];
@@ -329,6 +330,7 @@
       if (p.reached === 43 && p.scores && p.scores[43] !== undefined) p.reached = p.max = 44;
       if (p.reached === 44 && p.scores && p.scores[44] !== undefined) p.reached = p.max = 45;
       if (p.reached === 45 && p.scores && p.scores[45] !== undefined) p.reached = p.max = 46;
+      if (p.reached === 50 && p.scores && p.scores[50] !== undefined) p.reached = p.max = 51;
       return p;
     } catch (e) { return {}; }
   }
@@ -342,15 +344,22 @@
     $('sea').hidden = false;
   }
   // Once level 10 is passed, levels 1-10 stay open for good
-  const freeLevel = n => n <= 10 && reached > 10;
+  // every finished set of ten stays open for practice, up to level 50
+  const freeLevel = n => n <= Math.min(50, Math.floor((reached - 1) / 10) * 10);
+  // minutes left before a level after 50 opens again
+  function waiting(n) {
+    const p = farmProgress();
+    return n > 50 && n === p.lockLevel ? Math.max(0, Math.ceil(((p.lockUntil || 0) - Date.now()) / 60000)) : 0;
+  }
   function openLevel(n) {
     const real = (S.hold || S).stage;
     const current = real <= 30 ? real : farmProgress().reached || 31;
     const free = freeLevel(n) && n !== current;
     if (S.playing && n !== S.stage) { $('seaMsg').textContent = tr('playFirst', { n: S.stage }); return; }
     if (n > current && !free) { $('seaMsg').textContent = tr('playFirst', { n: current }); return; }
+    if (waiting(n)) { $('seaMsg').textContent = tr('lockedWait', { l: n, n: waiting(n) }); return; }
     if (n >= 31) {
-      if (n < current) { $('seaMsg').textContent = tr('passedAlready', { n, m: current }); return; }
+      if (n < current && !free) { $('seaMsg').textContent = tr('passedAlready', { n, m: current }); return; }
       try { localStorage.setItem('farmPick', n); } catch (e) {}
       location.href = n === 43 || n === 44 ? 'games.html' : 'farm.html';
       return;
@@ -383,8 +392,9 @@
     for (let n = 1; n <= reached; n++) {
       const b = document.createElement('button');
       const passed = n < current || freeLevel(n);
-      b.className = n === current ? 'now' : passed ? 'passed' : 'locked';
-      b.innerHTML = n + '<small>' + (n === current ? '▶' : passed ? (n <= 30 ? stars(n - 1) : '✔') || '✔' : '🔒') + '</small>';
+      const shut = waiting(n) > 0;
+      b.className = shut ? 'locked' : n === current ? 'now' : passed ? 'passed' : 'locked';
+      b.innerHTML = n + '<small>' + (shut ? '⏳' : n === current ? '▶' : passed ? (n <= 30 ? stars(n - 1) : '✔') || '✔' : '🔒') + '</small>';
       b.onclick = () => openLevel(n);
       $('map').appendChild(b);
     }

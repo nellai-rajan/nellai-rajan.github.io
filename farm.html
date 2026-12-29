@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mango Farm Levels 31-50</title>
+<title>Mango Farm Levels 31-60</title>
 <meta name="claude:search" content="A small farm game: drag mango trees onto a field, collect mangoes and coins, and buy a bomb or a trap. Levels 31 to 40 need more and more mangoes, and mice, pigs and elephants must be stopped. Three tries per level.">
 <style>
   body{margin:0;padding:12px;font-family:system-ui,sans-serif;background:#fff;color:#222;text-align:center;user-select:none;-webkit-user-select:none}
@@ -145,6 +145,7 @@
   <ellipse cx="63" cy="30" rx="11" ry="16" fill="#818b92"/><circle cx="79" cy="21" r="2.4" fill="#222"/>
 </svg></template>
 
+<script src="day.js"></script>
 <script>
   const $ = id => document.getElementById(id);
   const items = {
@@ -166,7 +167,8 @@
     dragon: { hp: 2, eat: 3, speed: 0.2, width: 34, trap: false },
     reddragon: { hp: 3, eat: 2, speed: 0.22, width: 40, trap: false }
   };
-  const goals = { 31: 15, 32: 60, 33: 60, 34: 70, 35: 70, 36: 80, 37: 90, 38: 90, 39: 100, 40: 120, 41: 15, 42: 25, 45: 50, 46: 30, 47: 45, 48: 60, 49: 70, 50: 80 };
+  const goals = { 31: 15, 32: 60, 33: 60, 34: 70, 35: 70, 36: 80, 37: 90, 38: 90, 39: 100, 40: 120, 41: 15, 42: 25, 45: 50, 46: 30, 47: 45, 48: 60, 49: 70, 50: 80,
+    51: 60, 52: 70, 53: 70, 54: 80, 55: 80, 56: 90, 57: 90, 58: 100, 59: 110, 60: 120 };
   // Levels 41 and 42: items come from a spin wheel instead of being bought
   const spinLevel = n => n === 41 || n === 42;
   const wheels = {
@@ -176,15 +178,19 @@
   const prizes = { coins: '🪙', mango: '🥭', again: '🔄' };
   // the first spins are not left to luck
   const sure = { 41: ['tree', 'tree'], 42: ['tree', 'tree', 'trap'] };
-  const last = 50;   // 43 and 44 are on games.html
+  const last = 60;   // 43 and 44 are on games.html
   // after 3 misses a level goes back to the first level of its set
-  const setStart = n => n > 40 ? 41 : 31;
+  // after level 50 a player stays on the level and waits instead of going back
+  const setStart = n => n > 50 ? n : n > 40 ? 41 : 31;
 
   // Which animals come, and how many seconds after the player first has 10 coins
   function plan(level) {
     const between = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
     const some = (type, n, a, b) => Array.from({ length: n }, () => ({ type, in: between(a, b) }));
     const either = () => Math.random() < 0.5 ? 'mouse' : 'pig';
+    const all = counts => ['mouse', 'pig', 'elephant', 'dragon', 'reddragon'].flatMap((type, k) => Array(counts[k]).fill(type));
+    const crowd = (...counts) => all(counts).map(type => ({ type, in: between(type === 'mouse' || type === 'pig' ? 15 : 45, 170) }));
+    const waves = (...counts) => all(counts).map((type, k) => ({ type, in: k % 2 ? 170 : 90 }));
     return {
       31: [],
       32: some('mouse', 1, 10, 10),
@@ -206,7 +212,10 @@
       49: [...some('mouse', 3, 10, 150), ...some('pig', 2, 20, 150), ...some('elephant', 2, 30, 150), ...some('dragon', 2, 40, 150)],
       // the red dragon waits until every other animal is gone
       50: [...some('mouse', 2, 10, 120), ...some('pig', 2, 20, 120), ...some('elephant', 1, 40, 120), ...some('dragon', 1, 60, 120),
-        { type: 'reddragon', in: 15, boss: true }]
+        { type: 'reddragon', in: 15, boss: true }],
+      // 51 to 60: odd levels come at random times, even levels in two big groups
+      51: crowd(2, 2, 1, 1, 0), 52: waves(2, 2, 1, 1, 0), 53: crowd(3, 2, 2, 1, 0), 54: waves(3, 2, 2, 1, 0), 55: crowd(3, 2, 2, 1, 1),
+      56: waves(3, 3, 2, 1, 1), 57: crowd(4, 3, 2, 2, 1), 58: waves(4, 3, 2, 2, 1), 59: crowd(4, 3, 3, 2, 1), 60: waves(4, 4, 3, 2, 2)
     }[level];
   }
 
@@ -221,6 +230,7 @@
   if (P.reached === 42 && P.scores[42] !== undefined) { P.reached = P.max = 43; saveProgress(); }
   if (P.reached === 44 && P.scores[44] !== undefined) { P.reached = P.max = 45; saveProgress(); }
   if (P.reached === 45 && P.scores[45] !== undefined) { P.reached = P.max = 46; saveProgress(); }
+  if (P.reached === 50 && P.scores[50] !== undefined) { P.reached = P.max = 51; saveProgress(); }
   const highest = () => P.reached;
 
   const noWait = () => ({ tree: 0, bomb: 0, trap: 0, magnet: 0, chilli: 0, fire: 0, ice: 0, linebomb: 0 });
@@ -232,7 +242,7 @@
   try { S = Object.assign(S, JSON.parse(localStorage.getItem('farmRound')) || {}); } catch (e) {}
   S.wait = Object.assign(noWait(), S.wait);   // a round saved before chilli and fire existed
   // the items against elephants appear only where elephants do
-  const usable = k => spinLevel(S.level) ? wheels[S.level].includes(k) : (k !== 'magnet' || S.level >= 33) && ((k !== 'chilli' && k !== 'fire') || (S.level >= 38 && S.level <= 40) || S.level >= 46) && (k !== 'ice' || S.level >= 45) && (k !== 'linebomb' || S.level === 50);
+  const usable = k => spinLevel(S.level) ? wheels[S.level].includes(k) : (k !== 'magnet' || S.level >= 33) && ((k !== 'chilli' && k !== 'fire') || (S.level >= 38 && S.level <= 40) || S.level >= 46) && (k !== 'ice' || S.level >= 45) && (k !== 'linebomb' || S.level >= 50);
   const save = () => { try { localStorage.setItem('farmRound', JSON.stringify(S)); } catch (e) {} };
 
   function beep(freq, length) {
@@ -248,7 +258,9 @@
     } catch (e) {}
   }
 
-  const ready = k => !S.paused && !S.lost && !S.won && usable(k) && (spinLevel(S.level) ? S.bag[k] > 0 : S.coins >= items[k].cost && S.wait[k] === 0);
+  // minutes left before a level after 50 opens again
+  const waiting = () => S.level > 50 && S.level === P.lockLevel ? Math.max(0, Math.ceil(((P.lockUntil || 0) - Date.now()) / 60000)) : 0;
+  const ready = k => !waiting() && !S.paused && !S.lost && !S.won && usable(k) && (spinLevel(S.level) ? S.bag[k] > 0 : S.coins >= items[k].cost && S.wait[k] === 0);
 
   // Tray items are built once, so a drag is not broken by the screen updating
   Object.keys(items).forEach(k => {
@@ -382,9 +394,14 @@
   }
 
   function lose() {
-    S.animals = []; S.queue = []; S.lost = true; S.tries++;
+    S.animals = []; S.queue = []; S.lost = true;
+    // practising a level that is already passed costs nothing
+    if (S.level < P.reached) { saveProgress(); beep(330, 0.6); return; }
+    S.tries++;
+    if (S.tries >= 3 && S.level > 50) { P.tries[S.level] = 0; P.lockLevel = S.level; P.lockUntil = Date.now() + 2 * 60 * 60 * 1000; }
     // the third miss closes the later levels again
-    if (S.tries >= 3) { P.tries[S.level] = 0; P.reached = setStart(S.level); } else P.tries[S.level] = S.tries;
+    else if (S.tries >= 3) { P.tries[S.level] = 0; P.reached = setStart(S.level); }
+    else P.tries[S.level] = S.tries;
     saveProgress();
     beep(330, 0.6);
   }
@@ -410,7 +427,7 @@
 
   // One tick each second
   function tick() {
-    if (!T || !open31 || S.paused || S.lost || S.won || document.hidden) return;
+    if (!T || !open31 || waiting() || S.paused || S.lost || S.won || document.hidden) return;
     Object.keys(S.wait).forEach(k => { if (S.wait[k] > 0) S.wait[k]--; });
     if (S.spinWait > 0) S.spinWait--;
     const every = S.level >= 39 ? 10 : 15;   // coins come faster in the last two levels
@@ -528,16 +545,18 @@
     drawAnimals();
     $('goal').textContent = goals[S.level];
     $('tries').textContent = 3 - S.tries;
-    $('retry').hidden = !S.lost;
+    const wait = waiting();
+    $('retry').hidden = !(S.lost || wait);
     $('banner').hidden = !(S.won || S.lost);
     $('banner').textContent = S.lost ? '💀 ' + t('gameover') : '🏆 ' + t('win');
     $('banner').style.background = S.lost ? '#c62828' : '#2e7d32';
-    $('retry').textContent = t(S.tries >= 3 ? 'from31' : 'retry', { n: setStart(S.level) });
+    $('retry').textContent = wait ? t('back30') : t(S.tries >= 3 && S.level <= 50 ? 'from31' : 'retry', { n: setStart(S.level) });
     $('pause').textContent = t(S.paused ? 'resume' : 'pause');
     const left = S.animals.length + S.queue.length;
     const eating = S.animals.find(a => a.eat);
-    $('msg').textContent = S.paused ? t('paused')
-      : S.lost && S.tries >= 3 ? t('lost3')
+    $('msg').textContent = wait ? t('wait', { l: S.level, n: wait })
+      : S.paused ? t('paused')
+      : S.lost && S.tries >= 3 ? t(S.level > 50 ? 'unlocked' : 'lost3')
       : S.lost ? t(S.gaveUp ? 'gaveUp' : 'lost', { n: 3 - S.tries })
       : S.won ? t('pass', { n: S.level })
       : S.animals.some(a => a.type === 'reddragon') ? t('redHint')
@@ -582,7 +601,11 @@
     }
     S = fresh(S.level, S.tries); save(); render();
   };
-  $('retry').onclick = () => { S = S.tries >= 3 ? fresh(setStart(S.level)) : fresh(S.level, S.tries); save(); render(); };
+  // keeps the minutes on a locked level up to date
+  setInterval(() => { if (S.level > 50) render(); }, 15000);
+  $('retry').onclick = () => {
+    if (waiting()) { location.href = 'index.html'; return; }
+    S = S.tries >= 3 ? fresh(setStart(S.level), S.level > 50 ? 0 : undefined) : fresh(S.level, S.tries); save(); render(); };
   for (let n = 31; n <= last; n++) {
     if (!goals[n]) continue;
     const o = document.createElement('option');

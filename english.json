@@ -65,5 +65,6 @@
   "seaTitle": "Fish Sea",
   "playFirst": "Play level {n} first.",
   "passedAlready": "Level {n} is already passed. Now play level {m}.",
-  "seaMap": "🌊 Sea"
+  "seaMap": "🌊 Sea",
+  "lockedWait": "Level {l} opens again in {n} minutes."
 }

@@ -41,6 +41,7 @@
   </div>
 </div>
 <p style="font-size:13px;opacity:.7">© 2026 Nellai Rajan. All rights reserved.</p>
+<script src="day.js"></script>
 <script>
   const $ = id => document.getElementById(id);
   const SECONDS = 60;
@@ -51,7 +52,13 @@
   // these levels came after some players had already finished the one before
   if (P.reached === 42 && P.scores[42] !== undefined) P.reached = P.max = 43;
   if (P.reached === 43 && P.scores[43] !== undefined) P.reached = P.max = 44;
-  const LEVEL = Math.min(44, Math.max(43, P.reached)), L = SETUP[LEVEL];
+  // the level tapped on the sea map, else the one saved, else the newest
+  let pick = 0;
+  try {
+    pick = Number(localStorage.getItem('farmPick')) || (JSON.parse(localStorage.getItem('basketRound')) || {}).level;
+    localStorage.removeItem('farmPick');
+  } catch (e) {}
+  const LEVEL = SETUP[pick] && pick <= P.reached ? pick : Math.min(44, Math.max(43, P.reached)), L = SETUP[LEVEL];
   const saveProgress = () => { try { localStorage.setItem('farmProgress', JSON.stringify(P)); } catch (e) {} };
   const open = P.reached >= LEVEL;
 
@@ -145,6 +152,8 @@
   // the third miss goes back to the first level of this set
   function lose() {
     S.over = 'lost';
+    // practising a level that is already passed costs nothing
+    if (LEVEL < P.reached) { save(); beep(330, 0.6); return; }
     const n = tries() + 1;
     if (n >= 3) { P.tries[LEVEL] = 0; P.reached = 41; S.over = 'out'; } else P.tries[LEVEL] = n;
     saveProgress(); save();
