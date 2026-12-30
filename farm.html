@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mango Farm Levels 31-60</title>
+<title>Mango Farm Levels 31-75</title>
 <meta name="claude:search" content="A small farm game: drag mango trees onto a field, collect mangoes and coins, and buy a bomb or a trap. Levels 31 to 40 need more and more mangoes, and mice, pigs and elephants must be stopped. Two tries per level.">
 <style>
   body{margin:0;padding:12px;font-family:system-ui,sans-serif;background:#fff;color:#222;text-align:center;user-select:none;-webkit-user-select:none}
@@ -15,8 +15,8 @@
   .item b{display:block;font-size:30px}.item small{display:block;font-size:12px}
   .item{font-size:13px;overflow-wrap:anywhere;padding:6px 2px}
   .item.off{opacity:.4;border-color:#999;background:#eee}
-  #field{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:360px;margin:0 auto;padding:8px;background:#8bc34a;border-radius:12px}
-  .cell{position:relative;aspect-ratio:1;background:#a1887f;border-radius:8px;font-size:34px;display:flex;align-items:center;justify-content:center}
+  #field{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;max-width:360px;margin:0 auto;padding:8px;background:#8bc34a;border-radius:12px}
+  .cell{position:relative;aspect-ratio:1;min-width:0;min-height:0;background:#a1887f;border-radius:8px;font-size:34px;display:flex;align-items:center;justify-content:center}
   .drop{position:absolute;font-size:16px;padding:2px 4px;border:1px solid #555;border-radius:12px;background:#fff;color:#222}
   .mango{top:-2px;right:-2px}
   .drop.coin.gold{background:#ffd54f;border:2px solid #e65100;font-weight:bold;box-shadow:0 0 10px 3px #ffca28}.coin{bottom:-2px;left:-2px}
@@ -80,6 +80,13 @@
   #tray{margin:6px 0}
   #field{padding:6px;box-sizing:border-box}
   #msg{margin:8px 0;padding:8px 10px;font-size:14px;line-height:1.4}
+  /* night levels */
+  .night #field{background:#283250}
+  .night .cell{background:#c9a27e;box-shadow:inset 0 0 14px #ffca2899}
+  .night .cell.dark{background:#141826;box-shadow:none}
+  .animal.unseen svg{display:none}
+  .animal.unseen{text-align:center;font-size:24px;filter:drop-shadow(0 0 5px #ffeb3b)}
+  .animal.unseen::after{content:'👀'}
 </style>
 <link rel="stylesheet" href="anim.css">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2658904906539710"
@@ -133,6 +140,10 @@
 <template id="t-eagle"><svg viewBox="0 0 100 70" width="100%" aria-label="eagle">
   <text transform="scale(-1,1)" x="-50" y="56" font-size="56" text-anchor="middle">🦅</text>
 </svg></template>
+<template id="t-wolf"><svg viewBox="0 0 100 70" width="100%" aria-label="wolf king">
+  <text transform="scale(-1,1)" x="-50" y="66" font-size="52" text-anchor="middle">🐺</text>
+  <text x="50" y="20" font-size="22" text-anchor="middle">👑</text>
+</svg></template>
 <template id="t-reddragon"><svg viewBox="0 0 100 70" width="100%" aria-label="red dragon">
   <path d="M34 34 L20 4 L40 16 L48 2 L56 30 Z" fill="#ef9a9a" stroke="#7f0000" stroke-width="2"/>
   <path d="M30 44 Q10 46 4 30 L2 44 Q10 60 34 54 Z" fill="#b71c1c"/>
@@ -180,7 +191,9 @@
     magnet: { icon: '🧲', cost: 25 },
     ice: { icon: '❄️', cost: 15 },
     linebomb: { icon: '🧨', cost: 25 },
-    vline: { icon: '🚀', cost: 25 }
+    vline: { icon: '🚀', cost: 25 },
+    // only on the night levels: lights the cells around it
+    lantern: { icon: '🏮', cost: 20 }
   };
   // hp = bombs needed to kill, eat = seconds per tree, speed = cells per second
   const kinds = {
@@ -194,11 +207,13 @@
     gorilla: { hp: 3, thief: 2, speed: 0.15, width: 40 },
     // birds fly, so a trap cannot catch them
     bird: { hp: 1, eat: 6, speed: 0.3, width: 27, flies: true },
-    eagle: { hp: 3, eat: 3, speed: 0.2, width: 40, flies: true }
+    eagle: { hp: 3, eat: 3, speed: 0.2, width: 40, flies: true },
+    wolf: { hp: 3, eat: 3, speed: 0.2, width: 40 }
   };
   const goals = { 31: 15, 32: 60, 33: 60, 34: 70, 35: 70, 36: 80, 37: 90, 38: 90, 39: 100, 40: 120, 41: 15, 42: 25, 45: 50, 46: 30, 47: 45, 48: 60, 49: 70, 50: 80,
     51: 60, 52: 70, 53: 70, 54: 80, 55: 80, 56: 90, 57: 90, 58: 100, 59: 110, 60: 120,
-    61: 120, 62: 120, 63: 120, 64: 120, 65: 120, 66: 120, 67: 120, 68: 120, 69: 120, 70: 120 };
+    61: 120, 62: 120, 63: 120, 64: 120, 65: 120, 66: 120, 67: 120, 68: 120, 69: 120, 70: 120,
+    71: 120, 72: 120, 73: 120, 74: 120, 75: 120 };
   // Levels 41 and 42: items come from a spin wheel instead of being bought
   const spinLevel = n => n === 41 || n === 42;
   const wheels = {
@@ -208,7 +223,7 @@
   const prizes = { coins: '🪙', mango: '🥭', again: '🔄' };
   // the first spins are not left to luck
   const sure = { 41: ['tree', 'tree'], 42: ['tree', 'tree', 'trap'] };
-  const last = 70;   // 43 and 44 are on games.html
+  const last = 75;   // 43 and 44 are on games.html
   // after 3 misses a level goes back to the first level of its set
   // after level 50 a player stays on the level and waits instead of going back
   const setStart = n => n > 50 ? n : n > 40 ? 41 : 31;
@@ -267,7 +282,13 @@
       67: [...waves(2, 2, 1, 1, 0), ...some('monkey', 2, 30, 150), ...some('bird', 3, 20, 150)],
       68: [...crowd(3, 2, 2, 1, 0), ...some('monkey', 2, 30, 150), ...some('bird', 3, 10, 150)],
       69: [...waves(3, 2, 2, 1, 1), ...some('monkey', 2, 30, 150), ...some('bird', 4, 20, 150)],
-      70: [...crowd(3, 3, 2, 2, 1), ...some('monkey', 3, 30, 150), ...some('bird', 4, 10, 150), { type: 'eagle', in: 15, boss: true }]
+      70: [...crowd(3, 3, 2, 2, 1), ...some('monkey', 3, 30, 150), ...some('bird', 4, 10, 150), { type: 'eagle', in: 15, boss: true }],
+      // 71 to 75 are played at night; 75 ends with the wolf king
+      71: [...crowd(2, 2, 1, 1, 0), ...some('monkey', 1, 30, 150), ...some('bird', 1, 20, 150)],
+      72: [...waves(2, 2, 1, 1, 0), ...some('monkey', 2, 30, 150), ...some('bird', 2, 20, 150)],
+      73: [...crowd(3, 2, 2, 1, 0), ...some('monkey', 2, 30, 150), ...some('bird', 2, 10, 150)],
+      74: [...waves(3, 2, 2, 1, 1), ...some('monkey', 2, 30, 150), ...some('bird', 3, 20, 150)],
+      75: [...crowd(3, 3, 2, 2, 1), ...some('monkey', 2, 30, 150), ...some('bird', 3, 10, 150), { type: 'wolf', in: 15, boss: true }]
     }[level];
   }
 
@@ -285,6 +306,7 @@
   if (P.reached === 50 && P.scores[50] !== undefined) { P.reached = P.max = 51; saveProgress(); }
   if (P.reached === 60 && P.scores[60] !== undefined) { P.reached = P.max = 61; saveProgress(); }
   if (P.reached === 65 && P.scores[65] !== undefined) { P.reached = P.max = 66; saveProgress(); }
+  if (P.reached === 70 && P.scores[70] !== undefined) { P.reached = P.max = 71; saveProgress(); }
   const highest = () => P.reached;
 
   const COLS = 5, ROWS = 5, CELLS = COLS * ROWS;
@@ -296,9 +318,9 @@
     return queue.concat(extra);
   }
   const animalsIn = n => crowded(plan(n)).length;
-  const noWait = () => ({ tree: 0, bomb: 0, trap: 0, magnet: 0, ice: 0, linebomb: 0, vline: 0 });
+  const noWait = () => ({ tree: 0, bomb: 0, trap: 0, magnet: 0, ice: 0, linebomb: 0, vline: 0, lantern: 0 });
   const fresh = (level = 31, tries = Math.min(P.tries[level] || 0, 1)) => ({ level, tries, lost: false, mangoes: 0, coins: 0, paused: false, won: false, called: false, age: 0,
-    animals: [], queue: delayed(crowded(plan(level))), total: crowded(plan(level)).length, bombs: Array(CELLS).fill(null), traps: Array(CELLS).fill(0),
+    animals: [], queue: delayed(crowded(plan(level))), total: crowded(plan(level)).length, bombs: Array(CELLS).fill(null), traps: Array(CELLS).fill(0), lamps: Array(CELLS).fill(0),
     wait: noWait(), bag: { tree: 0, bomb: 0, trap: 0, magnet: 0 }, spinWait: 0, spins: 0, pending: null, got: null, cells: Array(CELLS).fill(null) });
   let S = fresh(), drag = null, audio = null;
   try { S = Object.assign(S, JSON.parse(localStorage.getItem('farmRound')) || {}); } catch (e) {}
@@ -315,7 +337,14 @@
     S.animals.forEach(a => { if (a.eat) a.tree = Math.floor(a.tree / 4) * COLS + a.tree % 4; });
   }
   // from level 32 the magnet, ice and line bombs can all be bought
-  const usable = k => spinLevel(S.level) ? wheels[S.level].includes(k) : !['magnet', 'ice', 'linebomb', 'vline'].includes(k) || S.level >= 32;
+  const night = n => n > 70;
+  const usable = k => spinLevel(S.level) ? wheels[S.level].includes(k)
+    : k === 'lantern' ? night(S.level)
+    : !['magnet', 'ice', 'linebomb', 'vline'].includes(k) || S.level >= 32;
+  // at night a tree lights only its own cell; a lantern also lights the cells around it
+  const lit = i => !!S.cells[i] || S.lamps.some((l, n) => l && Math.abs(col(n) - col(i)) <= 1 && Math.abs(row(n) - row(i)) <= 1);
+  // an animal that is still outside the field is in the dark
+  const seen = a => a.x >= -0.5 && a.x <= COLS - 0.5 && lit(at(a));
   const save = () => { try { localStorage.setItem('farmRound', JSON.stringify(S)); } catch (e) {} };
 
   function beep(freq, length) {
@@ -377,7 +406,7 @@
   const fits = (kind, i) => kind === 'bomb' ? S.bombs[i] === null
     : kind === 'ice' || kind === 'linebomb' ? inLine(i).length > 0
     : kind === 'vline' ? inColumn(i).length > 0
-    : !S.cells[i] && !S.traps[i];
+    : !S.cells[i] && !S.traps[i] && !S.lamps[i];
 
   function place(kind, i) {
     if (!ready(kind) || !fits(kind, i)) return;
@@ -385,6 +414,7 @@
     S.called = true;   // the clock to the first animal starts
     if (kind === 'bomb') S.bombs[i] = 3;
     else if (kind === 'trap') S.traps[i] = TRAP_KILLS;
+    else if (kind === 'lantern') S.lamps[i] = 1;
     else if (kind === 'ice') { inLine(i).forEach(a => { a.stun = 15; a.eat = 0; }); beep(2200, 0.4); }
     else if (kind === 'linebomb' || kind === 'vline') {
       (kind === 'vline' ? inColumn(i) : inLine(i)).forEach(a => { a.hp = 0; });
@@ -549,7 +579,9 @@
         el.innerHTML = $('t-' + a.type).innerHTML;
         $('zoo').appendChild(el);
       }
-      el.className = 'animal' + (a.eat ? ' eating' : '') + (a.stun ? ' frozen' : '');
+      el.className = 'animal' + (a.eat ? ' eating' : '') + (a.stun ? ' frozen' : '')
+        // in the dark only the eyes of an animal show
+        + (night(S.level) && !seen(a) ? ' unseen' : '');
       el.style.left = (a.x + 0.5) * 100 / COLS + '%';
       el.style.top = (a.y + 0.5) * 100 / ROWS + '%';
     });
@@ -587,7 +619,8 @@
     renderSpin();
     S.cells.forEach((cell, i) => {
       const el = $('field').children[i];
-      el.querySelector('span').textContent = cell ? items[cell.kind].icon : '';
+      el.querySelector('span').textContent = cell ? items[cell.kind].icon : S.lamps[i] ? items.lantern.icon : '';
+      el.classList.toggle('dark', night(S.level) && !lit(i));
       const trap = el.querySelector('u'), left = S.traps[i];
       // the bar shows how many more animals this trap can catch
       trap.innerHTML = left ? '🪤<span class="range">' + Array.from({ length: TRAP_KILLS }, (_, k) => '<s' + (k < left ? ' class="on"' : '') + '></s>').join('') + '</span><em>' + left + '/' + TRAP_KILLS + '</em>' : '';
@@ -610,6 +643,7 @@
     $('lock').textContent = t('locked');
     ['tray', 'wrap', 'controls'].forEach(id => { $(id).hidden = !open31; });
     $('next').hidden = !(S.won && S.level < last && S.level !== 42);
+    $('wrap').classList.toggle('night', night(S.level));
     drawAnimals();
     $('goal').textContent = goals[S.level];
     // the animals are the second half of the target: every one has to be stopped
@@ -631,6 +665,7 @@
       : S.lost && S.tries >= 2 ? t(S.level > 50 ? 'unlocked' : 'lost3')
       : S.lost ? t(S.gaveUp ? 'gaveUp' : 'lost', { n: 2 - S.tries })
       : S.won ? t('pass', { n: S.level })
+      : S.animals.some(a => a.type === 'wolf') ? t('wolfHint')
       : S.animals.some(a => a.type === 'eagle') ? t('eagleHint')
       : S.animals.some(a => a.type === 'bird') ? t('birdHint')
       : S.animals.some(a => a.type === 'gorilla') ? t('gorillaHint')
@@ -641,7 +676,7 @@
       : S.animals.length ? t('coming', { n: left })
       : S.level === 31 ? t('start31', { n: goals[31] })
       : spinLevel(S.level) ? t('startSpin', { n: goals[S.level] })
-      : left ? t('goal', { goal: goals[S.level], n: left }) + ' ' + (S.called ? t('comesIn', { n: Math.max(0, HEAD_START - S.age) }) : t('needTree'))
+      : left ? (night(S.level) && !S.called ? t('nightHint') + ' ' : '') + t('goal', { goal: goals[S.level], n: left }) + ' ' + (S.called ? t('comesIn', { n: Math.max(0, HEAD_START - S.age) }) : t('needTree'))
       : t('clear');
   }
 
@@ -770,13 +805,14 @@
   function fit() {
     const field = $('field'), msg = $('msg');
     if (!field.offsetParent) return;
-    field.style.maxWidth = '360px';
+    const size = w => { field.style.maxWidth = $('wrap').style.maxWidth = w; };   // the animals are placed over #wrap
+    size('360px');
     const last = $('controls');   // the lowest part of the game
     // a few passes: the rows do not shrink by exactly as much as the width does
     for (let pass = 0; pass < 4; pass++) {
       const over = last.getBoundingClientRect().bottom + window.scrollY + 4 - window.innerHeight;
       if (over <= 0) break;
-      field.style.maxWidth = Math.max(230, field.getBoundingClientRect().width - over) + 'px';
+      size(Math.max(230, field.getBoundingClientRect().width - over) + 'px');
     }
   }
   new ResizeObserver(() => requestAnimationFrame(fit)).observe(document.body);

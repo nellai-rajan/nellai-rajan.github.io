@@ -58,5 +58,9 @@
   "bird": "Bird",
   "eagle": "Eagle",
   "birdHint": "Birds fly, so traps cannot catch them! 1 bomb or a line bomb.",
-  "eagleHint": "The eagle! Traps cannot catch it. Use 3 bombs or a line bomb."
+  "eagleHint": "The eagle! Traps cannot catch it. Use 3 bombs or a line bomb.",
+  "lantern": "Lantern",
+  "wolf": "Wolf king",
+  "nightHint": "🌙 Night: only tree cells and the cells around a lantern are lit.",
+  "wolfHint": "The wolf king! Use a trap, 3 bombs or a line bomb."
 }
