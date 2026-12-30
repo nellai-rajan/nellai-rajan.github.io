@@ -67,7 +67,7 @@
   try { S = Object.assign(S, JSON.parse(localStorage.getItem('basketRound')) || {}); } catch (e) {}
   if (S.level !== LEVEL) S = fresh();
   const save = () => { try { localStorage.setItem('basketRound', JSON.stringify(S)); } catch (e) {} };
-  const tries = () => P.tries[LEVEL] || 0;
+  const tries = () => Math.min(P.tries[LEVEL] || 0, 1);
 
   function beep(freq, length) {
     try {
@@ -155,7 +155,7 @@
     // practising a level that is already passed costs nothing
     if (LEVEL < P.reached) { save(); beep(330, 0.6); return; }
     const n = tries() + 1;
-    if (n >= 3) { P.tries[LEVEL] = 0; P.reached = 41; S.over = 'out'; } else P.tries[LEVEL] = n;
+    if (n >= 2) { P.tries[LEVEL] = 0; P.reached = 41; S.over = 'out'; } else P.tries[LEVEL] = n;
     saveProgress(); save();
     beep(330, 0.6);
   }
@@ -170,7 +170,7 @@
     $('count').textContent = S.count;
     $('goal').textContent = L.target;
     $('num').textContent = LEVEL;
-    $('tries').textContent = S.over === 'out' ? 0 : 3 - tries();
+    $('tries').textContent = S.over === 'out' ? 0 : 2 - tries();
     $('banner').hidden = !S.over;
     $('banner').textContent = S.over === 'win' ? '🏆 ' + t('win') : '💀 ' + t('gameover');
     $('banner').style.background = S.over === 'win' ? '#2e7d32' : '#c62828';
@@ -181,7 +181,7 @@
     $('restart').hidden = !S.started || !!S.over;
     $('msg').textContent = S.over === 'win' ? t('passed', LEVEL)
       : S.over === 'out' ? t('out')
-      : S.over === 'lost' ? t('lost', 3 - tries())
+      : S.over === 'lost' ? t('lost', 2 - tries())
       : S.paused ? t('paused')
       : S.started ? t('find') : t('how', L.target);
   }

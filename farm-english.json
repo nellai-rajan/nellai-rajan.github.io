@@ -22,14 +22,13 @@
   "pig": "Pig",
   "elephant": "Elephant",
   "paused": "Paused",
-  "lost3": "You lost! All 3 tries are used.",
+  "lost3": "You lost! Both tries are used.",
   "lost": "An animal got away. Tries left: {n}",
   "pass": "Level {n} passed!",
   "eating": "{name} is eating a tree! {n} sec. Place a bomb!",
   "coming": "Animals are coming! Place a bomb or a trap. Left: {n}",
   "start31": "Drag a mango tree onto the field. Collect {n} mangoes.",
   "goal": "Collect {goal} mangoes. Animals to stop: {n}",
-  "needCoins": "They come after you get 10 coins.",
   "clear": "All animals are gone! Collect the mangoes.",
   "language": "Language",
   "gaveUp": "You restarted during an attack. Tries left: {n}",
@@ -47,7 +46,9 @@
   "linebomb": "↔ Line bomb",
   "reddragon": "Red dragon",
   "redHint": "Red dragon! It eats a tree in 2 seconds. Use 3 bombs, a trap or a line bomb.",
-  "wait": "All 3 tries are used. Level {l} opens again in {n} minutes.",
+  "wait": "Both tries are used. Level {l} opens again in {n} minutes.",
   "unlocked": "The wait is over. Press Retry.",
-  "vline": "↕ Line bomb"
+  "vline": "↕ Line bomb",
+  "needTree": "They come 60 seconds after you put the first tree.",
+  "comesIn": "Animals come in {n} seconds."
 }

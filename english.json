@@ -49,7 +49,7 @@
   "fail2": "Total {n}. You need {need}.",
   "points": "+{n} points",
   "triesLeft": "Tries left: {n}.",
-  "gameOver": "All 3 tries are used. Start again from Level {n}.",
+  "gameOver": "Both tries are used. Start again from Level {n}.",
   "timeOver": "Time over.",
   "need": "You needed {n}.",
   "bombHit": "You hit a bomb.",
@@ -68,5 +68,6 @@
   "seaMap": "🌊 Sea",
   "lockedWait": "Level {l} opens again in {n} minutes.",
   "pufferHit": "You touched the puffer fish.",
-  "triesShort": "Tries"
+  "triesShort": "Tries",
+  "win": "EXCELLENT! YOU WIN!"
 }

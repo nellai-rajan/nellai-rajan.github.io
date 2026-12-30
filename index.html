@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tap and Spin</title>
-<meta name="claude:search" content="A thirty-level game: tap a moving dot, spin a wheel, then catch fish, crabs, prawns and shells. Each level needs a minimum score and allows three tries.">
+<meta name="claude:search" content="A thirty-level game: tap a moving dot, spin a wheel, then catch fish, crabs, prawns and shells. Each level needs a minimum score and allows two tries.">
 <style>
   body{margin:0;padding:16px;font-family:system-ui,sans-serif;background:#fff;color:#222;text-align:center;touch-action:manipulation}
   button{font-size:18px;padding:12px 32px}
@@ -64,6 +64,12 @@
   #gameRoot #pond{display:block;margin:0 auto}
   #gameRoot #go,#gameRoot #pauseFish{margin:6px 0 4px;padding:10px 32px}
   #gameRoot #msg{margin:8px 0;padding:8px 10px;font-size:14px;line-height:1.4}
+  #winBanner{position:fixed;left:12px;right:12px;top:38%;z-index:20;max-width:400px;margin:0 auto;padding:22px 12px;border-radius:18px;background:#2e7d32;color:#fff;font-size:26px;font-weight:bold;box-shadow:0 10px 30px #0006;pointer-events:none}
+  /* Back and Start stand side by side, the same height */
+  #fishView:has(#back:not([hidden])) #go,#fishView:has(#back:not([hidden])) #pauseFish{width:auto;min-width:140px}
+  #gameRoot #back{margin:6px 4px 4px;padding:10px 24px;font-size:18px;vertical-align:top;border-radius:99px;border:1px solid #0b6e99;background:#fff;color:#0b4f6c}
+  #gameRoot #go,#gameRoot #pauseFish{vertical-align:top}
+  #gameRoot #go,#gameRoot #back{height:44px;box-sizing:border-box}
 </style>
 <link rel="stylesheet" href="anim.css">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2658904906539710"
@@ -81,6 +87,7 @@
   <div id="water"><i style="top:8%">🐟</i><i style="top:38%;animation-delay:-4s">🐠</i><i style="top:68%;animation-delay:-8s">🐡</i><div id="map"></div></div>
   <button id="seaAgain" data-t="again" hidden></button>
 </div>
+<div id="winBanner" role="status" hidden></div>
 <div id="gameRoot" hidden>
 <div id="bar">
   <button id="toSea" class="small" data-t="seaMap"></button>
@@ -202,6 +209,8 @@
   let S = fresh(), best = Array(30).fill(0);
   try {
     S = Object.assign(S, JSON.parse(localStorage.getItem('tapSpinLevels')) || {});
+    S.tries = Math.min(S.tries, 1);   // saved when there were three tries
+    if (S.hold) S.hold.tries = Math.min(S.hold.tries, 1);
     best = JSON.parse(localStorage.getItem('tapSpinBestScores')) || best;
   } catch (e) {}
 
@@ -217,7 +226,7 @@
   function endPractice() { if (S.hold) { S = S.hold; save(); } }
   function practiceDone(value, passed, why) {
     const n = S.stage;
-    if (passed) best[n - 1] = Math.max(best[n - 1] || 0, value);
+    if (passed) { cheer(); best[n - 1] = Math.max(best[n - 1] || 0, value); }
     endPractice();
     toSeaNext = true;
     save();
@@ -225,13 +234,22 @@
   }
 
   // Pass moves on. The third miss in a level sends the player back to level 1.
+  // the same cheer for every level that is won
+  let cheering = null;
+  function cheer() {
+    $('winBanner').textContent = '🏆 ' + tr('win');
+    $('winBanner').hidden = false;
+    clearTimeout(cheering);
+    cheering = setTimeout(() => { $('winBanner').hidden = true; }, 2500);
+  }
   function result(value, passed) {
     const i = S.stage - 1;
     S.scores[i] = value;
     let outcome = 'retry';
     if (passed) {
+      cheer();
       best[i] = Math.max(best[i] || 0, value); S.stage++; S.tries = 0; outcome = 'pass';
-    } else if (++S.tries >= 3) {
+    } else if (++S.tries >= 2) {
       const start = Math.floor((S.stage - 1) / 10) * 10 + 1, kept = S.scores.slice(0, start - 1);
       S = fresh(); outcome = 'over';
       S.stage = start; S.scores.splice(0, kept.length, ...kept);
@@ -271,7 +289,7 @@
       + ' ' + tr('noBomb');
   }
   const gameOver = () => tr('gameOver', { n: S.stage });
-  const triesLeft = () => ' ' + tr('triesLeft', { n: 3 - S.tries });
+  const triesLeft = () => ' ' + tr('triesLeft', { n: 2 - S.tries });
 
   // Sound
   let muted = false, audio = null;
@@ -423,7 +441,7 @@
       row.className = S.stage === i + 1 ? 'now' : '';
       row.hidden = S.stage <= 30 && S.stage !== i + 1; // all rows only at the end
       row.cells[2].textContent = S.scores[i] == null ? '-' : S.scores[i] + (S.stage > i + 1 ? ' \u2714' : '');
-      row.cells[3].textContent = S.stage === i + 1 ? 3 - S.tries : '';   // tries left
+      row.cells[3].textContent = S.stage === i + 1 ? 2 - S.tries : '';   // tries left
       row.cells[4].textContent = (best[i] || 0) + ' ' + stars(i);
     }
   }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mango Farm Levels 31-60</title>
-<meta name="claude:search" content="A small farm game: drag mango trees onto a field, collect mangoes and coins, and buy a bomb or a trap. Levels 31 to 40 need more and more mangoes, and mice, pigs and elephants must be stopped. Three tries per level.">
+<meta name="claude:search" content="A small farm game: drag mango trees onto a field, collect mangoes and coins, and buy a bomb or a trap. Levels 31 to 40 need more and more mangoes, and mice, pigs and elephants must be stopped. Two tries per level.">
 <style>
   body{margin:0;padding:12px;font-family:system-ui,sans-serif;background:#fff;color:#222;text-align:center;user-select:none;-webkit-user-select:none}
   button{font-size:16px;padding:8px 16px}
@@ -192,7 +192,17 @@
   // after level 50 a player stays on the level and waits instead of going back
   const setStart = n => n > 50 ? n : n > 40 ? 41 : 31;
 
-  // Which animals come, and how many seconds after the player first has 10 coins
+  // the first animal comes this many seconds after the first thing is put on the field
+  const HEAD_START = 60;
+  // the others keep their gaps after it; the last dragon waits for its own turn
+  function delayed(queue) {
+    const first = Math.min(...queue.filter(q => !q.boss).map(q => q.in));
+    queue.forEach(q => { if (!q.boss) q.in += HEAD_START - first; });
+    return queue;
+  }
+  // an attack that is on, or a few seconds away: leaving it costs a try
+  const attack = () => S.called && !S.won && S.age >= HEAD_START - 10 && S.queue.length + S.animals.length > 0;
+  // Which animals come, and the gaps between them in seconds
   function plan(level) {
     const between = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
     const some = (type, n, a, b) => Array.from({ length: n }, () => ({ type, in: between(a, b) }));
@@ -252,11 +262,13 @@
   }
   const animalsIn = n => crowded(plan(n)).length;
   const noWait = () => ({ tree: 0, bomb: 0, trap: 0, magnet: 0, ice: 0, linebomb: 0, vline: 0 });
-  const fresh = (level = 31, tries = P.tries[level] || 0) => ({ level, tries, lost: false, mangoes: 0, coins: 0, paused: false, won: false, called: false,
-    animals: [], queue: crowded(plan(level)), total: crowded(plan(level)).length, bombs: Array(CELLS).fill(null), traps: Array(CELLS).fill(0),
+  const fresh = (level = 31, tries = Math.min(P.tries[level] || 0, 1)) => ({ level, tries, lost: false, mangoes: 0, coins: 0, paused: false, won: false, called: false, age: 0,
+    animals: [], queue: delayed(crowded(plan(level))), total: crowded(plan(level)).length, bombs: Array(CELLS).fill(null), traps: Array(CELLS).fill(0),
     wait: noWait(), bag: { tree: 0, bomb: 0, trap: 0, magnet: 0 }, spinWait: 0, spins: 0, pending: null, got: null, cells: Array(CELLS).fill(null) });
   let S = fresh(), drag = null, audio = null;
   try { S = Object.assign(S, JSON.parse(localStorage.getItem('farmRound')) || {}); } catch (e) {}
+  // saved when there were three tries
+  S.tries = Math.min(S.tries, S.lost && S.tries > 2 ? 2 : 1);
   S.wait = Object.assign(noWait(), S.wait);   // a round saved before an item existed
   // a trap saved by the older game has all its catches left
   if (S.total === undefined) S.total = S.queue.length + S.animals.length;
@@ -335,6 +347,7 @@
   function place(kind, i) {
     if (!ready(kind) || !fits(kind, i)) return;
     if (spinLevel(S.level)) S.bag[kind]--; else S.coins -= items[kind].cost;
+    S.called = true;   // the clock to the first animal starts
     if (kind === 'bomb') S.bombs[i] = 3;
     else if (kind === 'trap') S.traps[i] = TRAP_KILLS;
     else if (kind === 'ice') { inLine(i).forEach(a => { a.stun = 15; a.eat = 0; }); beep(2200, 0.4); }
@@ -362,8 +375,6 @@
     if (S.paused || S.lost || S.won || !cell || !cell[what]) return;
     if (what === 'mango') S.mangoes++; else S.coins++;
     cell[what] = 0;
-    // animals start their countdown once the player can afford a bomb
-    if (S.coins >= 10) S.called = true;
     beep(what === 'mango' ? 880 : 1200, 0.12);
     checkWin();
     save(); render();
@@ -411,9 +422,9 @@
     // practising a level that is already passed costs nothing
     if (S.level < P.reached) { saveProgress(); beep(330, 0.6); return; }
     S.tries++;
-    if (S.tries >= 3 && S.level > 50) { P.tries[S.level] = 0; P.lockLevel = S.level; P.lockUntil = Date.now() + 2 * 60 * 60 * 1000; }
-    // the third miss closes the later levels again
-    else if (S.tries >= 3) { P.tries[S.level] = 0; P.reached = setStart(S.level); }
+    if (S.tries >= 2 && S.level > 50) { P.tries[S.level] = 0; P.lockLevel = S.level; P.lockUntil = Date.now() + 2 * 60 * 60 * 1000; }
+    // the second miss closes the later levels again
+    else if (S.tries >= 2) { P.tries[S.level] = 0; P.reached = setStart(S.level); }
     else P.tries[S.level] = S.tries;
     saveProgress();
     beep(330, 0.6);
@@ -456,13 +467,13 @@
       S.cells.forEach(cell => {
         if (cell && cell.coin) { S.coins++; cell.coin = 0; }
       });
-      if (S.coins >= 10) S.called = true;
     }
     S.animals.forEach(walk);
     checkAnimals();
     // one animal getting off the field ends the game, whether it ate a tree or not
     if (S.animals.some(a => a.x > COLS) && !S.won) lose();
     if (S.called && !S.lost) {
+      S.age++;
       // the last dragon counts down only when nothing else is left
       const alone = !S.animals.length && S.queue.every(q => q.boss);
       S.queue.forEach(q => { if (!q.boss || alone) q.in--; });
@@ -560,20 +571,20 @@
     $('kills').hidden = !S.total;
     $('total').textContent = S.total;
     $('stopped').textContent = S.lost ? S.stopped || 0 : S.total - S.animals.length - S.queue.length;
-    $('tries').textContent = 3 - S.tries;
+    $('tries').textContent = 2 - S.tries;
     const wait = waiting();
     $('retry').hidden = !(S.lost || wait);
     $('banner').hidden = !(S.won || S.lost);
     $('banner').textContent = S.lost ? '💀 ' + t('gameover') : '🏆 ' + t('win');
     $('banner').style.background = S.lost ? '#c62828' : '#2e7d32';
-    $('retry').textContent = wait ? t('back30') : t(S.tries >= 3 && S.level <= 50 ? 'from31' : 'retry', { n: setStart(S.level) });
+    $('retry').textContent = wait ? t('back30') : t(S.tries >= 2 && S.level <= 50 ? 'from31' : 'retry', { n: setStart(S.level) });
     $('pause').textContent = t(S.paused ? 'resume' : 'pause');
     const left = S.animals.length + S.queue.length;
     const eating = S.animals.find(a => a.eat);
     $('msg').textContent = wait ? t('wait', { l: S.level, n: wait })
       : S.paused ? t('paused')
-      : S.lost && S.tries >= 3 ? t(S.level > 50 ? 'unlocked' : 'lost3')
-      : S.lost ? t(S.gaveUp ? 'gaveUp' : 'lost', { n: 3 - S.tries })
+      : S.lost && S.tries >= 2 ? t(S.level > 50 ? 'unlocked' : 'lost3')
+      : S.lost ? t(S.gaveUp ? 'gaveUp' : 'lost', { n: 2 - S.tries })
       : S.won ? t('pass', { n: S.level })
       : S.animals.some(a => a.type === 'reddragon') ? t('redHint')
       : S.animals.some(a => a.type === 'dragon') ? t('dragonHint')
@@ -581,7 +592,7 @@
       : S.animals.length ? t('coming', { n: left })
       : S.level === 31 ? t('start31', { n: goals[31] })
       : spinLevel(S.level) ? t('startSpin', { n: goals[S.level] })
-      : left ? t('goal', { goal: goals[S.level], n: left }) + (S.called ? '' : ' ' + t('needCoins'))
+      : left ? t('goal', { goal: goals[S.level], n: left }) + ' ' + (S.called ? t('comesIn', { n: Math.max(0, HEAD_START - S.age) }) : t('needTree'))
       : t('clear');
   }
 
@@ -611,7 +622,7 @@
   $('pause').onclick = () => { S.paused = !S.paused; save(); render(); };
   $('restart').onclick = () => {
     if (S.lost) return;
-    if (S.called && !S.won && S.queue.length + S.animals.length) {
+    if (attack()) {
       lose(); S.gaveUp = true;   // giving up an attack costs a try
       save(); render(); return;
     }
@@ -621,7 +632,7 @@
   setInterval(() => { if (S.level > 50) render(); }, 15000);
   $('retry').onclick = () => {
     if (waiting()) { location.href = 'index.html'; return; }
-    S = S.tries >= 3 ? fresh(setStart(S.level), S.level > 50 ? 0 : undefined) : fresh(S.level, S.tries); save(); render(); };
+    S = S.tries >= 2 ? fresh(setStart(S.level), S.level > 50 ? 0 : undefined) : fresh(S.level, S.tries); save(); render(); };
   for (let n = 31; n <= last; n++) {
     if (!goals[n]) continue;
     const o = document.createElement('option');
@@ -632,7 +643,7 @@
     const n = Number($('pick').value);
     // leaving in the middle of an attack costs a try, the same as Restart
     if (n <= highest() && n !== S.level) {
-      if (S.called && !S.won && !S.lost && S.queue.length + S.animals.length) lose();
+      if (!S.lost && attack()) lose();
       S = fresh(n);
     }
     save(); render();
@@ -666,8 +677,6 @@
     else if (k === 'mango') S.mangoes += 3;
     else if (k === 'again') S.spinWait = 0;
     else S.bag[k]++;
-    // the mouse starts its countdown once the player has something against it
-    if (S.coins >= 10 || S.bag.trap || S.bag.bomb) S.called = true;
     beep(1100, 0.2);
     checkWin(); save(); render();
   }
@@ -693,7 +702,7 @@
     const pick = Number(localStorage.getItem('farmPick'));
     localStorage.removeItem('farmPick');
     if (pick >= 31 && pick <= highest() && pick !== S.level) {
-      if (S.called && !S.won && !S.lost && S.queue.length + S.animals.length) lose();
+      if (!S.lost && attack()) lose();
       S = fresh(pick); save();
     }
   } catch (e) {}
