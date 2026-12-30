@@ -17,5 +17,6 @@
   "lost": "Time is up, you touched a bomb or gave up. Tries left: {n}",
   "paused": "Paused",
   "find": "Move the basket with your finger. Catch the mangoes, avoid the bombs!",
-  "how": "Catch {n} mangoes in 60 seconds."
+  "how": "Catch {n} mangoes in 60 seconds.",
+  "level": "Level"
 }

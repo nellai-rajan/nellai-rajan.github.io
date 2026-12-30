@@ -21,6 +21,10 @@
   #msg{margin:12px 0;padding:10px 14px;border-radius:14px;background:#fff;border-left:5px solid #ffb300;text-align:left;line-height:1.5}
   #lock{margin:20px 0;font-size:18px}
   #game #bar button{margin:0;padding:8px 14px;font-size:14px;border:1px solid #6a1b9a;box-shadow:none}
+  body{padding-top:6px}
+  #hud{margin:8px 0}
+  #levelBox{font-size:14px;font-weight:bold;white-space:nowrap;background:#fff;border:1px solid #6a1b9a;border-radius:12px;padding:3px 6px}
+  #pick{font-size:15px;padding:3px 2px}
 </style>
 </head>
 <body>
@@ -29,8 +33,7 @@
   <p><button data-lang="tamil">தமிழ்</button> <button data-lang="english">English</button> <button data-lang="hindi">हिन्दी</button></p>
 </div>
 <div id="game" hidden>
-  <div id="bar"><a href="index.html" data-t="sea"></a><button id="changeLang">🌐</button></div>
-  <h2><span data-t="title"></span> <span id="num"></span></h2>
+  <div id="bar"><a href="index.html" data-t="sea"></a><label id="levelBox"><span data-t="level"></span> <select id="pick"></select></label><button id="changeLang">🌐</button></div>
   <p id="lock" data-t="locked" hidden></p>
   <div id="play">
     <p id="hud">⏱ <b id="time">60</b> &nbsp; 🥭 <b id="count">0</b> / <b id="goal">20</b> &nbsp; <span data-t="tries"></span>: <b id="tries">3</b></p>
@@ -169,7 +172,7 @@
     $('time').textContent = Math.ceil(S.left);
     $('count').textContent = S.count;
     $('goal').textContent = L.target;
-    $('num').textContent = LEVEL;
+    $('pick').value = LEVEL;
     $('tries').textContent = S.over === 'out' ? 0 : 2 - tries();
     $('banner').hidden = !S.over;
     $('banner').textContent = S.over === 'win' ? '🏆 ' + t('win') : '💀 ' + t('gameover');
@@ -194,6 +197,19 @@
   $('pause').onclick = () => { S.paused = !S.paused; save(); render(); };
   // giving up a round costs a try, so the round cannot be restarted for free
   $('restart').onclick = () => { if (S.started && !S.over) { lose(); render(); } };
+  // every farm level, so the player can move between the basket and the field
+  for (let n = 31; n <= Math.max(P.reached, P.max || 0, 44); n++) {
+    const o = document.createElement('option');
+    o.value = n; o.textContent = n; o.disabled = n > P.reached;
+    $('pick').appendChild(o);
+  }
+  $('pick').onchange = () => {
+    const n = Number($('pick').value);
+    if (n > P.reached || n === LEVEL) return;
+    if (S.started && !S.over) lose();   // leaving a round costs a try, the same as Restart
+    try { localStorage.setItem('farmPick', n); } catch (e) {}
+    location.href = n === 43 || n === 44 ? 'games.html' : 'farm.html';
+  };
   function chooseScreen() { T = null; $('game').hidden = true; $('langScreen').hidden = false; }
   async function setLanguage(name) {
     try {

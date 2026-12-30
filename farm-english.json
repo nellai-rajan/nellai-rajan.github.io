@@ -50,5 +50,9 @@
   "unlocked": "The wait is over. Press Retry.",
   "vline": "↕ Line bomb",
   "needTree": "They come 60 seconds after you put the first tree.",
-  "comesIn": "Animals come in {n} seconds."
+  "comesIn": "Animals come in {n} seconds.",
+  "monkey": "Monkey",
+  "gorilla": "Monkey king",
+  "monkeyHint": "Monkeys steal your coins! 1 bomb or a trap stops one.",
+  "gorillaHint": "The monkey king! He steals coins fast. Use 3 bombs, a trap or a line bomb."
 }

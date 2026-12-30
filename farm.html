@@ -119,6 +119,13 @@
   <circle cx="83" cy="23" r="3.2" fill="#fff"/><circle cx="84" cy="23" r="1.7" fill="#b71c1c"/>
   <circle cx="94" cy="28" r="1.3" fill="#1b5e20"/>
 </svg></template>
+<template id="t-monkey"><svg viewBox="0 0 100 70" width="100%" aria-label="monkey">
+  <text transform="scale(-1,1)" x="-50" y="56" font-size="56" text-anchor="middle">🐒</text>
+</svg></template>
+<template id="t-gorilla"><svg viewBox="0 0 100 70" width="100%" aria-label="monkey king">
+  <text x="50" y="66" font-size="52" text-anchor="middle">🦍</text>
+  <text x="50" y="20" font-size="22" text-anchor="middle">👑</text>
+</svg></template>
 <template id="t-reddragon"><svg viewBox="0 0 100 70" width="100%" aria-label="red dragon">
   <path d="M34 34 L20 4 L40 16 L48 2 L56 30 Z" fill="#ef9a9a" stroke="#7f0000" stroke-width="2"/>
   <path d="M30 44 Q10 46 4 30 L2 44 Q10 60 34 54 Z" fill="#b71c1c"/>
@@ -174,10 +181,14 @@
     pig: { hp: 1, eat: 7, speed: 0.22, width: 27 },
     elephant: { hp: 2, eat: 5, speed: 0.15, width: 36 },
     dragon: { hp: 2, eat: 3, speed: 0.2, width: 34 },
-    reddragon: { hp: 3, eat: 2, speed: 0.22, width: 40 }
+    reddragon: { hp: 3, eat: 2, speed: 0.22, width: 40 },
+    // monkeys leave the trees alone and steal coins: this many every 2 seconds
+    monkey: { hp: 1, thief: 1, speed: 0.22, width: 27 },
+    gorilla: { hp: 3, thief: 2, speed: 0.15, width: 40 }
   };
   const goals = { 31: 15, 32: 60, 33: 60, 34: 70, 35: 70, 36: 80, 37: 90, 38: 90, 39: 100, 40: 120, 41: 15, 42: 25, 45: 50, 46: 30, 47: 45, 48: 60, 49: 70, 50: 80,
-    51: 60, 52: 70, 53: 70, 54: 80, 55: 80, 56: 90, 57: 90, 58: 100, 59: 110, 60: 120 };
+    51: 60, 52: 70, 53: 70, 54: 80, 55: 80, 56: 90, 57: 90, 58: 100, 59: 110, 60: 120,
+    61: 120, 62: 120, 63: 120, 64: 120, 65: 120 };
   // Levels 41 and 42: items come from a spin wheel instead of being bought
   const spinLevel = n => n === 41 || n === 42;
   const wheels = {
@@ -187,7 +198,7 @@
   const prizes = { coins: '🪙', mango: '🥭', again: '🔄' };
   // the first spins are not left to luck
   const sure = { 41: ['tree', 'tree'], 42: ['tree', 'tree', 'trap'] };
-  const last = 60;   // 43 and 44 are on games.html
+  const last = 65;   // 43 and 44 are on games.html
   // after 3 misses a level goes back to the first level of its set
   // after level 50 a player stays on the level and waits instead of going back
   const setStart = n => n > 50 ? n : n > 40 ? 41 : 31;
@@ -234,7 +245,13 @@
         { type: 'reddragon', in: 15, boss: true }],
       // 51 to 60: odd levels come at random times, even levels in two big groups
       51: crowd(2, 2, 1, 1, 0), 52: waves(2, 2, 1, 1, 0), 53: crowd(3, 2, 2, 1, 0), 54: waves(3, 2, 2, 1, 0), 55: crowd(3, 2, 2, 1, 1),
-      56: waves(3, 3, 2, 1, 1), 57: crowd(4, 3, 2, 2, 1), 58: waves(4, 3, 2, 2, 1), 59: crowd(4, 3, 3, 2, 1), 60: waves(4, 4, 3, 2, 2)
+      56: waves(3, 3, 2, 1, 1), 57: crowd(4, 3, 2, 2, 1), 58: waves(4, 3, 2, 2, 1), 59: crowd(4, 3, 3, 2, 1), 60: waves(4, 4, 3, 2, 2),
+      // from 61 monkeys join in; 65 ends with the monkey king
+      61: [...crowd(2, 2, 1, 1, 0), ...some('monkey', 2, 10, 150)],
+      62: [...waves(2, 2, 1, 1, 0), ...some('monkey', 3, 20, 150)],
+      63: [...crowd(3, 2, 2, 1, 0), ...some('monkey', 3, 10, 150)],
+      64: [...waves(3, 2, 2, 1, 1), ...some('monkey', 4, 20, 150)],
+      65: [...crowd(3, 3, 2, 2, 1), ...some('monkey', 4, 10, 150), { type: 'gorilla', in: 15, boss: true }]
     }[level];
   }
 
@@ -250,6 +267,7 @@
   if (P.reached === 44 && P.scores[44] !== undefined) { P.reached = P.max = 45; saveProgress(); }
   if (P.reached === 45 && P.scores[45] !== undefined) { P.reached = P.max = 46; saveProgress(); }
   if (P.reached === 50 && P.scores[50] !== undefined) { P.reached = P.max = 51; saveProgress(); }
+  if (P.reached === 60 && P.scores[60] !== undefined) { P.reached = P.max = 61; saveProgress(); }
   const highest = () => P.reached;
 
   const COLS = 5, ROWS = 5, CELLS = COLS * ROWS;
@@ -441,6 +459,11 @@
     }
     const before = a.x;
     a.x = Math.round((a.x + k.speed) * 100) / 100;
+    if (k.thief) {
+      a.seconds = (a.seconds || 0) + 1;
+      if (a.x >= 0 && a.seconds % 2 === 0 && S.coins > 0) { S.coins = Math.max(0, S.coins - k.thief); beep(500, 0.1); }
+      return;
+    }
     // stop at the next tree on its line and eat it
     for (let c = 0; c < COLS; c++) {
       const i = a.y * COLS + c;
@@ -586,7 +609,9 @@
       : S.lost && S.tries >= 2 ? t(S.level > 50 ? 'unlocked' : 'lost3')
       : S.lost ? t(S.gaveUp ? 'gaveUp' : 'lost', { n: 2 - S.tries })
       : S.won ? t('pass', { n: S.level })
+      : S.animals.some(a => a.type === 'gorilla') ? t('gorillaHint')
       : S.animals.some(a => a.type === 'reddragon') ? t('redHint')
+      : S.animals.some(a => a.type === 'monkey') ? t('monkeyHint')
       : S.animals.some(a => a.type === 'dragon') ? t('dragonHint')
       : eating ? t('eating', { name: t(eating.type), n: eating.eat })
       : S.animals.length ? t('coming', { n: left })
@@ -634,7 +659,7 @@
     if (waiting()) { location.href = 'index.html'; return; }
     S = S.tries >= 2 ? fresh(setStart(S.level), S.level > 50 ? 0 : undefined) : fresh(S.level, S.tries); save(); render(); };
   for (let n = 31; n <= last; n++) {
-    if (!goals[n]) continue;
+    if (!goals[n] && n !== 43 && n !== 44) continue;   // 43 and 44 open the basket game
     const o = document.createElement('option');
     o.value = n; o.textContent = n;
     $('pick').appendChild(o);
@@ -642,6 +667,13 @@
   $('pick').onchange = () => {
     const n = Number($('pick').value);
     // leaving in the middle of an attack costs a try, the same as Restart
+    if (n <= highest() && (n === 43 || n === 44)) {
+      if (!S.lost && attack()) lose();
+      save();
+      try { localStorage.setItem('farmPick', n); } catch (e) {}
+      location.href = 'games.html';
+      return;
+    }
     if (n <= highest() && n !== S.level) {
       if (!S.lost && attack()) lose();
       S = fresh(n);
