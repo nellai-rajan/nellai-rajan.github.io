@@ -54,5 +54,9 @@
   "monkey": "Monkey",
   "gorilla": "Monkey king",
   "monkeyHint": "Monkeys steal your coins! 1 bomb or a trap stops one.",
-  "gorillaHint": "The monkey king! He steals coins fast. Use 3 bombs, a trap or a line bomb."
+  "gorillaHint": "The monkey king! He steals coins fast. Use 3 bombs, a trap or a line bomb.",
+  "bird": "Bird",
+  "eagle": "Eagle",
+  "birdHint": "Birds fly, so traps cannot catch them! 1 bomb or a line bomb.",
+  "eagleHint": "The eagle! Traps cannot catch it. Use 3 bombs or a line bomb."
 }

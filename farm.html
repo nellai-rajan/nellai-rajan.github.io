@@ -18,7 +18,8 @@
   #field{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:360px;margin:0 auto;padding:8px;background:#8bc34a;border-radius:12px}
   .cell{position:relative;aspect-ratio:1;background:#a1887f;border-radius:8px;font-size:34px;display:flex;align-items:center;justify-content:center}
   .drop{position:absolute;font-size:16px;padding:2px 4px;border:1px solid #555;border-radius:12px;background:#fff;color:#222}
-  .mango{top:-2px;right:-2px}.coin{bottom:-2px;left:-2px}
+  .mango{top:-2px;right:-2px}
+  .drop.coin.gold{background:#ffd54f;border:2px solid #e65100;font-weight:bold;box-shadow:0 0 10px 3px #ffca28}.coin{bottom:-2px;left:-2px}
   .animal{position:absolute;pointer-events:none;transform:translate(-50%,-50%);transition:left 1s linear,top 1s linear;z-index:5}
   #wrap{position:relative;max-width:376px;margin:0 auto}
   .legs{animation:step .5s infinite alternate;transform-origin:52px 45px}@keyframes step{to{transform:translateX(4px)}}
@@ -126,6 +127,12 @@
   <text x="50" y="66" font-size="52" text-anchor="middle">🦍</text>
   <text x="50" y="20" font-size="22" text-anchor="middle">👑</text>
 </svg></template>
+<template id="t-bird"><svg viewBox="0 0 100 70" width="100%" aria-label="bird">
+  <text transform="scale(-1,1)" x="-50" y="56" font-size="56" text-anchor="middle">🐦</text>
+</svg></template>
+<template id="t-eagle"><svg viewBox="0 0 100 70" width="100%" aria-label="eagle">
+  <text transform="scale(-1,1)" x="-50" y="56" font-size="56" text-anchor="middle">🦅</text>
+</svg></template>
 <template id="t-reddragon"><svg viewBox="0 0 100 70" width="100%" aria-label="red dragon">
   <path d="M34 34 L20 4 L40 16 L48 2 L56 30 Z" fill="#ef9a9a" stroke="#7f0000" stroke-width="2"/>
   <path d="M30 44 Q10 46 4 30 L2 44 Q10 60 34 54 Z" fill="#b71c1c"/>
@@ -184,11 +191,14 @@
     reddragon: { hp: 3, eat: 2, speed: 0.22, width: 40 },
     // monkeys leave the trees alone and steal coins: this many every 2 seconds
     monkey: { hp: 1, thief: 1, speed: 0.22, width: 27 },
-    gorilla: { hp: 3, thief: 2, speed: 0.15, width: 40 }
+    gorilla: { hp: 3, thief: 2, speed: 0.15, width: 40 },
+    // birds fly, so a trap cannot catch them
+    bird: { hp: 1, eat: 6, speed: 0.3, width: 27, flies: true },
+    eagle: { hp: 3, eat: 3, speed: 0.2, width: 40, flies: true }
   };
   const goals = { 31: 15, 32: 60, 33: 60, 34: 70, 35: 70, 36: 80, 37: 90, 38: 90, 39: 100, 40: 120, 41: 15, 42: 25, 45: 50, 46: 30, 47: 45, 48: 60, 49: 70, 50: 80,
     51: 60, 52: 70, 53: 70, 54: 80, 55: 80, 56: 90, 57: 90, 58: 100, 59: 110, 60: 120,
-    61: 120, 62: 120, 63: 120, 64: 120, 65: 120 };
+    61: 120, 62: 120, 63: 120, 64: 120, 65: 120, 66: 120, 67: 120, 68: 120, 69: 120, 70: 120 };
   // Levels 41 and 42: items come from a spin wheel instead of being bought
   const spinLevel = n => n === 41 || n === 42;
   const wheels = {
@@ -198,7 +208,7 @@
   const prizes = { coins: '🪙', mango: '🥭', again: '🔄' };
   // the first spins are not left to luck
   const sure = { 41: ['tree', 'tree'], 42: ['tree', 'tree', 'trap'] };
-  const last = 65;   // 43 and 44 are on games.html
+  const last = 70;   // 43 and 44 are on games.html
   // after 3 misses a level goes back to the first level of its set
   // after level 50 a player stays on the level and waits instead of going back
   const setStart = n => n > 50 ? n : n > 40 ? 41 : 31;
@@ -251,7 +261,13 @@
       62: [...waves(2, 2, 1, 1, 0), ...some('monkey', 3, 20, 150)],
       63: [...crowd(3, 2, 2, 1, 0), ...some('monkey', 3, 10, 150)],
       64: [...waves(3, 2, 2, 1, 1), ...some('monkey', 4, 20, 150)],
-      65: [...crowd(3, 3, 2, 2, 1), ...some('monkey', 4, 10, 150), { type: 'gorilla', in: 15, boss: true }]
+      65: [...crowd(3, 3, 2, 2, 1), ...some('monkey', 4, 10, 150), { type: 'gorilla', in: 15, boss: true }],
+      // from 66 birds join in; 70 ends with the eagle
+      66: [...crowd(2, 2, 1, 1, 0), ...some('monkey', 1, 30, 150), ...some('bird', 2, 10, 150)],
+      67: [...waves(2, 2, 1, 1, 0), ...some('monkey', 2, 30, 150), ...some('bird', 3, 20, 150)],
+      68: [...crowd(3, 2, 2, 1, 0), ...some('monkey', 2, 30, 150), ...some('bird', 3, 10, 150)],
+      69: [...waves(3, 2, 2, 1, 1), ...some('monkey', 2, 30, 150), ...some('bird', 4, 20, 150)],
+      70: [...crowd(3, 3, 2, 2, 1), ...some('monkey', 3, 30, 150), ...some('bird', 4, 10, 150), { type: 'eagle', in: 15, boss: true }]
     }[level];
   }
 
@@ -268,6 +284,7 @@
   if (P.reached === 45 && P.scores[45] !== undefined) { P.reached = P.max = 46; saveProgress(); }
   if (P.reached === 50 && P.scores[50] !== undefined) { P.reached = P.max = 51; saveProgress(); }
   if (P.reached === 60 && P.scores[60] !== undefined) { P.reached = P.max = 61; saveProgress(); }
+  if (P.reached === 65 && P.scores[65] !== undefined) { P.reached = P.max = 66; saveProgress(); }
   const highest = () => P.reached;
 
   const COLS = 5, ROWS = 5, CELLS = COLS * ROWS;
@@ -391,7 +408,7 @@
   function collect(i, what) {
     const cell = S.cells[i];
     if (S.paused || S.lost || S.won || !cell || !cell[what]) return;
-    if (what === 'mango') S.mangoes++; else S.coins++;
+    if (what === 'mango') S.mangoes++; else S.coins += cell.gold ? 5 : 1;
     cell[what] = 0;
     beep(what === 'mango' ? 880 : 1200, 0.12);
     checkWin();
@@ -403,6 +420,10 @@
     if (!S.won && !S.lost && S.mangoes >= goals[S.level] && clear) {
       S.won = true;
       P.scores[S.level] = S.mangoes;
+      // three stars for losing no tree, two for one or two trees, else one
+      S.stars = !S.eaten ? 3 : S.eaten <= 2 ? 2 : 1;
+      P.stars = P.stars || {};
+      P.stars[S.level] = Math.max(P.stars[S.level] || 0, S.stars);
       P.tries[S.level] = 0;
       P.reached = Math.max(P.reached, Math.min(last, S.level + 1));
       P.max = Math.max(P.max || 31, P.reached);
@@ -429,7 +450,7 @@
   function checkAnimals() {
     S.animals.forEach(a => {
       if (a.hp <= 0 || a.x < -0.5 || a.x > COLS - 0.5) return;
-      if (S.traps[at(a)] > 0) { a.hp = 0; S.traps[at(a)]--; }
+      if (!kinds[a.type].flies && S.traps[at(a)] > 0) { a.hp = 0; S.traps[at(a)]--; }
     });
     removeDead();
   }
@@ -454,7 +475,7 @@
     if (a.eat) {
       const cell = S.cells[a.tree];
       if (!cell) a.eat = 0;
-      else if (--a.eat === 0) { S.cells[a.tree] = null; a.ate = true; beep(280, 0.4); }
+      else if (--a.eat === 0) { S.cells[a.tree] = null; S.eaten = (S.eaten || 0) + 1; a.ate = true; beep(280, 0.4); }
       return;
     }
     const before = a.x;
@@ -484,11 +505,11 @@
       if (cell.mango) cell.mango--;
       if (cell.coin) cell.coin--;
       if (cell.age % 5 === 0) cell.mango = 2;
-      if (cell.age % every === 0) cell.coin = 2;
+      if (cell.age % every === 0) { cell.coin = 2; cell.gold = Math.random() < 0.15; }   // now and then a gold one, worth five
     });
     if (S.cells.some(c => c && c.kind === 'magnet')) {
       S.cells.forEach(cell => {
-        if (cell && cell.coin) { S.coins++; cell.coin = 0; }
+        if (cell && cell.coin) { S.coins += cell.gold ? 5 : 1; cell.coin = 0; }
       });
     }
     S.animals.forEach(walk);
@@ -575,7 +596,8 @@
       mango.hidden = !(cell && cell.mango);
       coin.hidden = !(cell && cell.coin);
       if (cell && cell.mango) mango.textContent = '🥭';
-      if (cell && cell.coin) coin.textContent = '🪙';
+      coin.classList.toggle('gold', !!(cell && cell.gold));
+      if (cell && cell.coin) coin.textContent = cell.gold ? '🪙5' : '🪙';
     });
     $('pick').value = S.level;
     Array.from($('pick').children).forEach(o => { o.disabled = Number(o.value) > highest(); });
@@ -583,7 +605,7 @@
     document.querySelector('th[data-t="level"]').hidden = P.scores[last] === undefined;
     $('rows').innerHTML = Object.keys(goals).map(Number)
       .filter(n => P.scores[last] !== undefined || n === S.level)   // all rows only after the last level
-      .map(n => '<tr>' + (P.scores[last] !== undefined ? '<td>' + n + '</td>' : '') + '<td>' + goals[n] + ' 🥭' + (animalsIn(n) ? ' + ' + animalsIn(n) + ' 🐾' : '') + '</td><td>' + (P.scores[n] ?? '-') + '</td></tr>').join('');
+      .map(n => '<tr>' + (P.scores[last] !== undefined ? '<td>' + n + '</td>' : '') + '<td>' + goals[n] + ' 🥭' + (animalsIn(n) ? ' + ' + animalsIn(n) + ' 🐾' : '') + '</td><td>' + (P.scores[n] ?? '-') + ' ' + '⭐'.repeat((P.stars || {})[n] || 0) + '</td></tr>').join('');
     $('lock').hidden = open31;
     $('lock').textContent = t('locked');
     ['tray', 'wrap', 'controls'].forEach(id => { $(id).hidden = !open31; });
@@ -598,7 +620,7 @@
     const wait = waiting();
     $('retry').hidden = !(S.lost || wait);
     $('banner').hidden = !(S.won || S.lost);
-    $('banner').textContent = S.lost ? '💀 ' + t('gameover') : '🏆 ' + t('win');
+    $('banner').textContent = S.lost ? '💀 ' + t('gameover') : '🏆 ' + t('win') + ' ' + '⭐'.repeat(S.stars || 0);
     $('banner').style.background = S.lost ? '#c62828' : '#2e7d32';
     $('retry').textContent = wait ? t('back30') : t(S.tries >= 2 && S.level <= 50 ? 'from31' : 'retry', { n: setStart(S.level) });
     $('pause').textContent = t(S.paused ? 'resume' : 'pause');
@@ -609,6 +631,8 @@
       : S.lost && S.tries >= 2 ? t(S.level > 50 ? 'unlocked' : 'lost3')
       : S.lost ? t(S.gaveUp ? 'gaveUp' : 'lost', { n: 2 - S.tries })
       : S.won ? t('pass', { n: S.level })
+      : S.animals.some(a => a.type === 'eagle') ? t('eagleHint')
+      : S.animals.some(a => a.type === 'bird') ? t('birdHint')
       : S.animals.some(a => a.type === 'gorilla') ? t('gorillaHint')
       : S.animals.some(a => a.type === 'reddragon') ? t('redHint')
       : S.animals.some(a => a.type === 'monkey') ? t('monkeyHint')
