@@ -1,5 +1,5 @@
 {
-  "noBomb": "Touch the 💣 bomb and you are out!",
+  "noBomb": "Touch the 💣 bomb or the 🐡 puffer fish and you are out!",
   "tips": "Game tips",
   "title": "Tap and Spin",
   "language": "Language",
@@ -37,9 +37,9 @@
   "green": "Green",
   "yellow": "Yellow",
   "purple": "Purple",
-  "goal1": "Level 1: tap {n} times in 10 seconds.",
-  "goal2": "Level 2: spin and score {n} points.",
-  "goal": "Level {level}: {sec} seconds. Target {n}: {what}.",
+  "goal1": "Tap {n} times in 10 seconds.",
+  "goal2": "Spin and score {n} points.",
+  "goal": "{sec} seconds. Target {n}: {what}.",
   "avoid": "Touch {bad} and you are out!",
   "otherColour": "another colour",
   "go": "Go!",
@@ -66,5 +66,7 @@
   "playFirst": "Play level {n} first.",
   "passedAlready": "Level {n} is already passed. Now play level {m}.",
   "seaMap": "🌊 Sea",
-  "lockedWait": "Level {l} opens again in {n} minutes."
+  "lockedWait": "Level {l} opens again in {n} minutes.",
+  "pufferHit": "You touched the puffer fish.",
+  "triesShort": "Tries"
 }

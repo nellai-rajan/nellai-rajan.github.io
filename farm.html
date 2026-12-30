@@ -69,6 +69,16 @@
   #tray .item b{font-size:23px;line-height:1.3}
   #tray .item small{font-size:10px;white-space:nowrap}
   #tray .item em{position:absolute;top:0;right:1px;font:bold 14px/1 system-ui,sans-serif;font-style:normal;color:#b71c1c}
+  #levelBox{font-size:14px;font-weight:bold;white-space:nowrap;background:#fff;border:1px solid #2e7d32;border-radius:12px;padding:3px 6px}
+  #game #bar #pick{margin:0;padding:3px 2px;font-size:15px}
+  /* the whole farm fits one screen */
+  body{padding:6px 12px 12px}
+  #hud{margin:6px 0;padding:5px 14px;font-size:15px}
+  #game table{margin:0 0 6px}
+  #game th,#game td{padding:3px 4px}
+  #tray{margin:6px 0}
+  #field{padding:6px;box-sizing:border-box}
+  #msg{margin:8px 0;padding:8px 10px;font-size:14px;line-height:1.4}
 </style>
 <link rel="stylesheet" href="anim.css">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2658904906539710"
@@ -80,9 +90,8 @@
   <p><button data-lang="tamil">தமிழ்</button> <button data-lang="english">English</button> <button data-lang="hindi">हिन्दी</button></p>
 </div>
 <div id="game" hidden>
-<div id="bar"><a href="index.html" data-t="back30"></a><button id="changeLang">🌐</button></div>
-<h2 data-t="title"></h2>
-<p><label><span data-t="level"></span> <select id="pick"></select></label> <button id="next" data-t="next" hidden></button></p>
+<div id="bar"><a href="index.html" data-t="back30"></a><label id="levelBox"><span data-t="level"></span> <select id="pick"></select></label><button id="changeLang">🌐</button></div>
+<p><button id="next" data-t="next" hidden></button></p>
 <p id="hud">🥭 <b id="mangoes">0</b> / <b id="goal">15</b> <span id="kills">&nbsp; 🐾 <b id="stopped">0</b> / <b id="total">0</b></span> &nbsp; 🪙 <b id="coins">0</b> &nbsp; <span data-t="tries"></span>: <b id="tries">3</b></p>
 <table><thead><tr><th data-t="level"></th><th data-t="target"></th><th data-t="score"></th></tr></thead><tbody id="rows"></tbody></table>
 <div id="lock" hidden></div>
@@ -536,9 +545,11 @@
     });
     $('pick').value = S.level;
     Array.from($('pick').children).forEach(o => { o.disabled = Number(o.value) > highest(); });
+    // the level number is at the top, so the column is needed only when every level is listed
+    document.querySelector('th[data-t="level"]').hidden = P.scores[last] === undefined;
     $('rows').innerHTML = Object.keys(goals).map(Number)
       .filter(n => P.scores[last] !== undefined || n === S.level)   // all rows only after the last level
-      .map(n => '<tr><td>' + n + '</td><td>' + goals[n] + ' 🥭' + (animalsIn(n) ? ' + ' + animalsIn(n) + ' 🐾' : '') + '</td><td>' + (P.scores[n] ?? '-') + '</td></tr>').join('');
+      .map(n => '<tr>' + (P.scores[last] !== undefined ? '<td>' + n + '</td>' : '') + '<td>' + goals[n] + ' 🥭' + (animalsIn(n) ? ' + ' + animalsIn(n) + ' 🐾' : '') + '</td><td>' + (P.scores[n] ?? '-') + '</td></tr>').join('');
     $('lock').hidden = open31;
     $('lock').textContent = t('locked');
     ['tray', 'wrap', 'controls'].forEach(id => { $(id).hidden = !open31; });
@@ -689,6 +700,22 @@
   let saved = null;
   try { saved = localStorage.getItem('gameLanguage'); } catch (e) {}
   if (saved) setLanguage(saved).then(settle); else chooseScreen();
+
+  // Make the field small enough for the farm to show without scrolling
+  function fit() {
+    const field = $('field'), msg = $('msg');
+    if (!field.offsetParent) return;
+    field.style.maxWidth = '360px';
+    const last = $('controls');   // the lowest part of the game
+    // a few passes: the rows do not shrink by exactly as much as the width does
+    for (let pass = 0; pass < 4; pass++) {
+      const over = last.getBoundingClientRect().bottom + window.scrollY + 4 - window.innerHeight;
+      if (over <= 0) break;
+      field.style.maxWidth = Math.max(230, field.getBoundingClientRect().width - over) + 'px';
+    }
+  }
+  new ResizeObserver(() => requestAnimationFrame(fit)).observe(document.body);
+  window.addEventListener('resize', fit);
 </script>
 <p style="font-size:13px;opacity:.7;text-align:center">© 2026 Nellai Rajan. All rights reserved.</p>
 </body>

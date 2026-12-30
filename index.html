@@ -51,6 +51,19 @@
   #gameRoot #msg{margin:14px 0;padding:12px 14px;border-radius:14px;background:#fff;border-left:5px solid #ffb300;text-align:left;line-height:1.5;box-shadow:0 4px 14px #0b6e9918}
   #gameRoot #msg:empty{display:none}
   #links{font-size:13px;line-height:2}#links a{color:#0b6e99;text-decoration:none;white-space:nowrap}
+  #gameRoot #bar{flex-wrap:nowrap;gap:4px}
+  #gameRoot #bar button{padding:8px 7px;font-size:13px}
+  #bar > span{display:flex;gap:4px;white-space:nowrap}
+  #levelTop{font-size:15px;white-space:nowrap;background:#fff;color:#0b4f6c;border:1px solid #0b6e99;border-radius:12px;padding:6px 8px}
+  /* the whole game fits one screen */
+  body{margin-top:6px}
+  #gameRoot table{margin:8px 0}
+  #gameRoot th,#gameRoot td{padding:6px 4px}
+  #gameRoot section{padding:8px}
+  #gameRoot section>p{margin:0 0 6px}
+  #gameRoot #pond{display:block;margin:0 auto}
+  #gameRoot #go,#gameRoot #pauseFish{margin:6px 0 4px;padding:10px 32px}
+  #gameRoot #msg{margin:8px 0;padding:8px 10px;font-size:14px;line-height:1.4}
 </style>
 <link rel="stylesheet" href="anim.css">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2658904906539710"
@@ -71,42 +84,41 @@
 <div id="gameRoot" hidden>
 <div id="bar">
   <button id="toSea" class="small" data-t="seaMap"></button>
+  <b id="levelTop"></b>
   <span><button id="mute" class="small"></button> <button id="changeLang" class="small">🌐</button></span>
 </div>
-<h2 data-t="title"></h2>
-<p id="triesBox"><span data-t="tries"></span>: <b id="tries">3</b></p>
 <table>
-  <tr><th data-t="level"></th><th data-t="target"></th><th data-t="score"></th><th data-t="best"></th></tr>
-  <tr id="r1"><td>1 Dot</td><td>15</td><td></td><td></td></tr>
-  <tr id="r2"><td>2 Spin</td><td>240</td><td></td><td></td></tr>
-  <tr id="r3"><td>3 Fish</td><td>40</td><td></td><td></td></tr>
-  <tr id="r4"><td>4 Crab</td><td>20</td><td></td><td></td></tr>
-  <tr id="r5"><td>5 Prawn</td><td>20</td><td></td><td></td></tr>
-  <tr id="r6"><td>6 Any</td><td>25</td><td></td><td></td></tr>
-  <tr id="r7"><td>7 Fish only</td><td>10</td><td></td><td></td></tr>
-  <tr id="r8"><td>8 Prawn only</td><td>10</td><td></td><td></td></tr>
-  <tr id="r9"><td>9 Crab only</td><td>10</td><td></td><td></td></tr>
-  <tr id="r10"><td>10 Shell</td><td>10</td><td></td><td></td></tr>
-  <tr id="r11"><td>11 Fish</td><td>10</td><td></td><td></td></tr>
-  <tr id="r12"><td>12 Crab</td><td>10</td><td></td><td></td></tr>
-  <tr id="r13"><td>13 Prawn</td><td>10</td><td></td><td></td></tr>
-  <tr id="r14"><td>14 Shell</td><td>10</td><td></td><td></td></tr>
-  <tr id="r15"><td>15 Any</td><td>20</td><td></td><td></td></tr>
-  <tr id="r16"><td>16 Fish</td><td>12</td><td></td><td></td></tr>
-  <tr id="r17"><td>17 Crab</td><td>12</td><td></td><td></td></tr>
-  <tr id="r18"><td>18 Prawn</td><td>12</td><td></td><td></td></tr>
-  <tr id="r19"><td>19 Shell</td><td>12</td><td></td><td></td></tr>
-  <tr id="r20"><td>20 Any</td><td>30</td><td></td><td></td></tr>
-  <tr id="r21"><td>21 Red Fish</td><td>10</td><td></td><td></td></tr>
-  <tr id="r22"><td>22 Blue Crab</td><td>10</td><td></td><td></td></tr>
-  <tr id="r23"><td>23 Green Prawn</td><td>10</td><td></td><td></td></tr>
-  <tr id="r24"><td>24 Yellow Shell</td><td>10</td><td></td><td></td></tr>
-  <tr id="r25"><td>25 All Red</td><td>12</td><td></td><td></td></tr>
-  <tr id="r26"><td>26 Yellow Fish</td><td>12</td><td></td><td></td></tr>
-  <tr id="r27"><td>27 Green Crab</td><td>12</td><td></td><td></td></tr>
-  <tr id="r28"><td>28 Purple Prawn</td><td>12</td><td></td><td></td></tr>
-  <tr id="r29"><td>29 Red Shell</td><td>12</td><td></td><td></td></tr>
-  <tr id="r30"><td>30 All Blue</td><td>20</td><td></td><td></td></tr>
+  <tr><th data-t="level"></th><th data-t="target"></th><th data-t="score"></th><th data-t="triesShort"></th><th data-t="best"></th></tr>
+  <tr id="r1"><td>1 Dot</td><td>15</td><td></td><td></td><td></td></tr>
+  <tr id="r2"><td>2 Spin</td><td>240</td><td></td><td></td><td></td></tr>
+  <tr id="r3"><td>3 Fish</td><td>40</td><td></td><td></td><td></td></tr>
+  <tr id="r4"><td>4 Crab</td><td>20</td><td></td><td></td><td></td></tr>
+  <tr id="r5"><td>5 Prawn</td><td>20</td><td></td><td></td><td></td></tr>
+  <tr id="r6"><td>6 Any</td><td>25</td><td></td><td></td><td></td></tr>
+  <tr id="r7"><td>7 Fish only</td><td>10</td><td></td><td></td><td></td></tr>
+  <tr id="r8"><td>8 Prawn only</td><td>10</td><td></td><td></td><td></td></tr>
+  <tr id="r9"><td>9 Crab only</td><td>10</td><td></td><td></td><td></td></tr>
+  <tr id="r10"><td>10 Shell</td><td>10</td><td></td><td></td><td></td></tr>
+  <tr id="r11"><td>11 Fish</td><td>10</td><td></td><td></td><td></td></tr>
+  <tr id="r12"><td>12 Crab</td><td>10</td><td></td><td></td><td></td></tr>
+  <tr id="r13"><td>13 Prawn</td><td>10</td><td></td><td></td><td></td></tr>
+  <tr id="r14"><td>14 Shell</td><td>10</td><td></td><td></td><td></td></tr>
+  <tr id="r15"><td>15 Any</td><td>20</td><td></td><td></td><td></td></tr>
+  <tr id="r16"><td>16 Fish</td><td>12</td><td></td><td></td><td></td></tr>
+  <tr id="r17"><td>17 Crab</td><td>12</td><td></td><td></td><td></td></tr>
+  <tr id="r18"><td>18 Prawn</td><td>12</td><td></td><td></td><td></td></tr>
+  <tr id="r19"><td>19 Shell</td><td>12</td><td></td><td></td><td></td></tr>
+  <tr id="r20"><td>20 Any</td><td>30</td><td></td><td></td><td></td></tr>
+  <tr id="r21"><td>21 Red Fish</td><td>10</td><td></td><td></td><td></td></tr>
+  <tr id="r22"><td>22 Blue Crab</td><td>10</td><td></td><td></td><td></td></tr>
+  <tr id="r23"><td>23 Green Prawn</td><td>10</td><td></td><td></td><td></td></tr>
+  <tr id="r24"><td>24 Yellow Shell</td><td>10</td><td></td><td></td><td></td></tr>
+  <tr id="r25"><td>25 All Red</td><td>12</td><td></td><td></td><td></td></tr>
+  <tr id="r26"><td>26 Yellow Fish</td><td>12</td><td></td><td></td><td></td></tr>
+  <tr id="r27"><td>27 Green Crab</td><td>12</td><td></td><td></td><td></td></tr>
+  <tr id="r28"><td>28 Purple Prawn</td><td>12</td><td></td><td></td><td></td></tr>
+  <tr id="r29"><td>29 Red Shell</td><td>12</td><td></td><td></td><td></td></tr>
+  <tr id="r30"><td>30 All Blue</td><td>20</td><td></td><td></td><td></td></tr>
 </table>
 
 <section id="tapView" hidden>
@@ -124,7 +136,7 @@
 
 <section id="fishView" hidden>
   <p><span data-t="time"></span>: <b id="sec">0</b> | <span id="what"></span>: <b id="fish">0</b></p>
-  <canvas id="pond" width="320" height="400" style="width:min(100%,360px);border-radius:12px;touch-action:none"></canvas><br>
+  <canvas id="pond" width="320" height="400" style="width:min(100%,360px);border-radius:12px;touch-action:none"></canvas>
   <button id="go"></button>
   <button id="pauseFish" hidden></button>
   <button id="back" class="small" data-t="back" hidden></button>
@@ -256,7 +268,7 @@
     if (!L) return tr('allDone');
     const bad = [...new Set(Object.keys(L.swim).filter(k => !L.catch.includes(k)).map(k => k.includes(':') ? tr('otherColour') : tr(k)))];
     return tr('goal', { level: n, sec: roundTime(), n: target[n - 1], what: levelName(n) }) + (bad.length ? ' ' + tr('avoid', { bad: bad.join(', ') }) : '')
-      + (n <= 10 || n > 20 ? ' ' + tr('noBomb') : '');
+      + ' ' + tr('noBomb');
   }
   const gameOver = () => tr('gameOver', { n: S.stage });
   const triesLeft = () => ' ' + tr('triesLeft', { n: 3 - S.tries });
@@ -402,20 +414,25 @@
   $('back').onclick = () => { endPractice(); showSea(); };
 
   function table() {
-    $('tries').textContent = 3 - S.tries;
+    document.querySelector('#gameRoot th[data-t="level"]').hidden = S.stage <= 30;
     for (let i = 0; i < 30; i++) {
       const row = $('r' + (i + 1));
       row.cells[0].textContent = (i + 1) + ' ' + levelName(i + 1);
+      row.cells[0].hidden = S.stage <= 30;   // the level number is at the top
       row.cells[1].textContent = target[i] + ' ' + targetIcons(i + 1);
       row.className = S.stage === i + 1 ? 'now' : '';
       row.hidden = S.stage <= 30 && S.stage !== i + 1; // all rows only at the end
       row.cells[2].textContent = S.scores[i] == null ? '-' : S.scores[i] + (S.stage > i + 1 ? ' \u2714' : '');
-      row.cells[3].textContent = (best[i] || 0) + ' ' + stars(i);
+      row.cells[3].textContent = S.stage === i + 1 ? 3 - S.tries : '';   // tries left
+      row.cells[4].textContent = (best[i] || 0) + ' ' + stars(i);
     }
   }
 
   function show(message) {
     table();
+    // the level being played, between the sea map and the language buttons
+    $('levelTop').hidden = S.stage > 30;
+    $('levelTop').textContent = tr('level') + ' ' + S.stage;
     if (S.stage === 31) { try { localStorage.setItem('unlock31', 'yes'); } catch (e) {} }
     muteLabel();
     $('tapView').hidden = S.stage !== 1;
@@ -435,7 +452,7 @@
       $('pauseFish').hidden = !S.playing;
       $('pauseFish').textContent = tr(S.paused ? 'resume' : 'pause');
       $('back').hidden = S.playing || !S.hold;
-      $('go').textContent = tr('startLevel', { n: S.stage });
+      $('go').textContent = tr('start');
       if (!S.playing) { swimmers = []; hook = null; draw(); }
     }
     $('msg').textContent = message || goalText();
@@ -562,17 +579,18 @@
   function startRound() {
     swimmers = Object.entries(levels[S.stage].swim)
       .flatMap(([key, depths]) => depths.map(y => newFish(y, ...key.split(':'))));
+    swimmers.push(newFish(170 + Math.random() * 100, 'puffer'));   // one puffer fish in every round: touching it is out
     hook = null;
     bonusWait = 0;
     show();
     if (S.paused) draw(); else run();
   }
 
-  // Every 6 seconds a new bonus item. The easy levels 11-20 get no bomb.
+  // Every 6 seconds a new bonus item.
   function addBonus() {
     const kinds = ['gold'];
     if (hardLevels.includes(S.stage)) kinds.push('clock');
-    if (S.stage <= 10 || S.stage > 20) kinds.push('bomb');
+    kinds.push('bomb');
     const item = newFish(160 + Math.random() * 170, kinds[Math.floor(Math.random() * kinds.length)]);
     item.bonus = true;
     swimmers = swimmers.filter(f => !f.bonus || f.caught).concat(item);
@@ -615,9 +633,9 @@
     if (passed) rate(level - 1, S.secs / roundTime());
     S.playing = false;
     S.paused = false;
-    sounds[bomb ? 'boom' : out ? 'out' : passed ? 'pass' : 'fail']();
+    sounds[bomb === true ? 'boom' : out ? 'out' : passed ? 'pass' : 'fail']();
     const why = !out ? (passed ? '' : tr('timeOver') + ' ' + tr('need', { n: need }))
-      : tr(bomb ? 'bombHit' : 'wrongHit') + ' ' + tr(passed ? 'butTarget' : 'out');
+      : tr(bomb === true ? 'bombHit' : bomb || 'wrongHit') + ' ' + tr(passed ? 'butTarget' : 'out');
     if (S.hold) { practiceDone(count, passed, why); return; }
     const outcome = result(count, passed);
     const what = why + ' ' + tr('scored', { n: count });
@@ -643,6 +661,7 @@
     hook.y += (hook.up ? -700 : 550) * dt;
     if (!hook.up) {
       const f = swimmers.find(f => Math.abs(f.x - hook.x) < 18 && Math.abs(f.y - hook.y) < 12);
+      if (swimmers.some(p => p.kind === 'puffer' && Math.abs(p.x - hook.x) < 22 && Math.abs(p.y - hook.y) < 17)) { endRound(true, 'pufferHit'); return; }
       if (f && f.kind === 'bomb') { endRound(true, true); return; }
       if (f && !f.bonus && !levels[S.stage].catch.includes(f.colour ? f.kind + ':' + f.colour : f.kind)) { endRound(true); return; }
       if (f) { f.caught = true; hook.fish = f; hook.up = true; }
@@ -707,6 +726,13 @@
         pond.fillStyle = '#fff'; pond.fillText('+5', f.x, f.y - 14);
         return;
       }
+      if (f.kind === 'puffer') {
+        pond.font = '34px system-ui'; pond.textAlign = 'center'; pond.textBaseline = 'middle';
+        pond.fillStyle = '#000';
+        pond.fillText('🐡', f.x, f.y);
+        pond.textBaseline = 'alphabetic';
+        return;
+      }
       if (f.kind === 'crab') {
         pond.fillStyle = paint[f.colour] || '#d63031';
         pond.beginPath(); pond.ellipse(f.x, f.y, 13, 9, 0, 0, Math.PI * 2); pond.fill();
@@ -754,6 +780,18 @@
     const r = $('pond').getBoundingClientRect();
     hook = { x: (e.clientX - r.left) * 320 / r.width, y: 80, up: false, fish: null };
   };
+
+  // Make the pond small enough for the fishing screen to show without scrolling
+  function fit() {
+    const pond = $('pond');
+    if ($('gameRoot').hidden || $('fishView').hidden) return;
+    pond.style.width = 'min(100%, 360px)';
+    const last = $('msg').textContent ? $('msg') : $('fishView');
+    const over = last.getBoundingClientRect().bottom + window.scrollY + 8 - window.innerHeight;
+    if (over > 0) pond.style.width = Math.max(180, (pond.getBoundingClientRect().height - over) * 0.8) + 'px';
+  }
+  new ResizeObserver(() => requestAnimationFrame(fit)).observe(document.body);
+  window.addEventListener('resize', fit);
 
   // Pause by itself when the player leaves the screen
   document.addEventListener('visibilitychange', () => {
