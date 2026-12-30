@@ -386,19 +386,17 @@
   function openLevel(n) {
     const real = (S.hold || S).stage;
     const current = real <= 30 ? real : farmProgress().reached || 31;
-    const free = freeLevel(n) && n !== current;
+    const free = (n < current || freeLevel(n)) && n !== current;   // every passed level opens again
     if (S.playing && n !== S.stage) { $('seaMsg').textContent = tr('playFirst', { n: S.stage }); return; }
     if (n > current && !free) { $('seaMsg').textContent = tr('playFirst', { n: current }); return; }
     if (waiting(n)) { $('seaMsg').textContent = tr('lockedWait', { l: n, n: waiting(n) }); return; }
     if (n >= 31) {
-      if (n < current && !free) { $('seaMsg').textContent = tr('passedAlready', { n, m: current }); return; }
       try { localStorage.setItem('farmPick', n); } catch (e) {}
       location.href = n === 43 || n === 44 ? 'games.html' : 'farm.html';
       return;
     }
     let message = '';
-    if (!S.playing && (free || n < current)) {
-      if (!free && (n < 3 || !best[n - 1])) { $('seaMsg').textContent = tr('passedAlready', { n, m: current }); return; }
+    if (!S.playing && free) {
       const spins = best[0] || target[0];
       S = Object.assign(fresh(), { stage: n, spins, left: spins, scores: S.scores.slice(), hold: S });
       save();
