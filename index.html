@@ -85,7 +85,6 @@
   <h2 data-t="seaTitle"></h2>
   <p id="seaMsg" aria-live="polite"></p>
   <div id="water"><i style="top:8%">🐟</i><i style="top:38%;animation-delay:-4s">🐠</i><i style="top:68%;animation-delay:-8s">🐡</i><div id="map"></div></div>
-  <button id="seaAgain" data-t="again" hidden></button>
 </div>
 <div id="winBanner" role="status" hidden></div>
 <div id="gameRoot" hidden>
@@ -152,7 +151,7 @@
 <section id="doneView" hidden>
   <h3 data-t="allDone"></h3>
   <p><a href="farm.html"><button data-t="continue31"></button></a></p>
-  <button id="again" data-t="again"></button>
+  
 </section>
 
 <p id="msg" aria-live="polite"></p>
@@ -212,6 +211,14 @@
     S.tries = Math.min(S.tries, 1);   // saved when there were three tries
     if (S.hold) S.hold.tries = Math.min(S.hold.tries, 1);
     best = JSON.parse(localStorage.getItem('tapSpinBestScores')) || best;
+    // The old "Play again" button sent farm players back to level 1, which closed
+    // their farm levels. Anyone who has reached the farm stays past level 30.
+    const real = S.hold || S;
+    if (Number(localStorage.getItem('tapSpinReached')) >= 31 && real.stage <= 30) {
+      S = Object.assign(fresh(), { stage: 31, scores: real.scores });
+      localStorage.setItem('tapSpinLevels', JSON.stringify(S));
+      localStorage.setItem('unlock31', 'yes');
+    }
   } catch (e) {}
 
   function save() {
@@ -371,7 +378,6 @@
     if (!S.playing) endPractice();
     buildMap();
     $('seaMsg').textContent = message || '';
-    $('seaAgain').hidden = (S.hold || S).stage !== 31;
     $('gameRoot').hidden = true;
     $('sea').hidden = false;
   }
@@ -818,7 +824,6 @@
     if ($('start').disabled && !dotPaused) $('pauseDot').onclick();
   });
 
-  $('again').onclick = () => { S = fresh();  save(); $('taps').textContent = 0; $('time').textContent = 10; show(); };
 
   let started = false;
   function chooseScreen() {
@@ -866,7 +871,6 @@
   $('changeLang').onclick = chooseScreen;
   $('seaLang').onclick = chooseScreen;
   $('toSea').onclick = goSea;
-  $('seaAgain').onclick = () => { $('again').onclick(); showSea(); };
   let saved = null;
   try { saved = localStorage.getItem('gameLanguage'); } catch (e) {}
   if (saved) setLanguage(saved); else $('langScreen').hidden = false;
