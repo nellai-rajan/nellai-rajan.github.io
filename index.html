@@ -161,6 +161,7 @@
 <p id="links"><a href="how-to-play.html" data-t="howto">How to play</a> | <a href="tips.html" data-t="tips">Game tips</a> | <a href="about.html" data-t="about">About</a> | <a href="privacy.html" data-t="privacy">Privacy Policy</a></p>
 
 <script src="day.js"></script>
+<script src="extras.js"></script>
 <script>
   const $ = id => document.getElementById(id);
   const values = [10, 50, 20, 100, 0, 30, 70, 5];
@@ -398,7 +399,8 @@
     const free = (n < current || freeLevel(n)) && n !== current;   // every passed level opens again
     if (S.playing && n !== S.stage) { $('seaMsg').textContent = tr('playFirst', { n: S.stage }); return; }
     if (n > current && !free) { $('seaMsg').textContent = tr('playFirst', { n: current }); return; }
-    if (waiting(n)) { $('seaMsg').textContent = tr('lockedWait', { l: n, n: waiting(n) }); return; }
+    // with 50 coins the locked level can be opened, so that one still goes to its page
+    if (waiting(n) && !canBuyLife(farmProgress())) { $('seaMsg').textContent = tr('lockedWait', { l: n, n: waiting(n) }) + ' ' + lifeText(farmProgress()); return; }
     if (n >= 31) {
       try { localStorage.setItem('farmPick', n); } catch (e) {}
       location.href = n === 43 || n === 44 ? 'games.html' : n >= 76 ? 'rice.html' : 'farm.html';

@@ -112,7 +112,7 @@
 <div id="wrap"><div id="field"></div><div id="zoo"></div></div>
 <div id="banner" hidden></div>
 <p id="msg" aria-live="polite"></p>
-<p><button id="retry" hidden></button></p>
+<p><button id="retry" hidden></button> <button id="life" hidden></button></p>
 <p id="controls"><button id="pause">Pause</button> <button id="restart" data-t="restart"></button></p>
 </div>
 <div id="ghost"></div>
@@ -182,6 +182,7 @@
 </svg></template>
 
 <script src="day.js"></script>
+<script src="extras.js"></script>
 <script>
   const $ = id => document.getElementById(id);
   const items = {
@@ -413,6 +414,7 @@
   function place(kind, i) {
     if (!ready(kind) || !fits(kind, i)) return;
     if (spinLevel(S.level)) S.bag[kind]--; else S.coins -= items[kind].cost;
+    // the saved daily gift joins the first round of a level not yet passed
     S.called = true;   // the clock to the first animal starts
     if (kind === 'bomb') S.bombs[i] = 3;
     else if (kind === 'trap') S.traps[i] = TRAP_KILLS;
@@ -655,6 +657,8 @@
     $('tries').textContent = 2 - S.tries;
     const wait = waiting();
     $('retry').hidden = !(S.lost || wait);
+    $('life').hidden = !wait;
+    if (wait) { $('life').textContent = lifeText(P); $('life').disabled = !canBuyLife(P); }
     $('banner').hidden = !(S.won || S.lost);
     $('banner').textContent = S.lost ? '💀 ' + t('gameover') : '🏆 ' + t('win') + ' ' + '⭐'.repeat(S.stars || 0);
     $('banner').style.background = S.lost ? '#c62828' : '#2e7d32';
@@ -716,6 +720,10 @@
   };
   // keeps the minutes on a locked level up to date
   setInterval(() => { if (S.level > 50) render(); }, 15000);
+  $('life').onclick = () => {
+    if (!waiting() || !buyLife(P)) return;
+    saveProgress(); S = fresh(S.level, 1); save(); render();
+  };
   $('retry').onclick = () => {
     if (waiting()) { location.href = 'index.html'; return; }
     S = S.tries >= 2 ? fresh(setStart(S.level), S.level > 50 ? 0 : undefined) : fresh(S.level, S.tries); save(); render(); };

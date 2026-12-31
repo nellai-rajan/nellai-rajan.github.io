@@ -85,11 +85,12 @@
 <div id="wrap"><div id="field"></div><div id="zoo"></div></div>
 <div id="banner" hidden></div>
 <p id="msg" aria-live="polite"></p>
-<p id="controls"><button id="go"></button> <button id="restart" data-t="restart"></button></p>
+<p id="controls"><button id="go"></button> <button id="life" hidden></button> <button id="restart" data-t="restart"></button></p>
 </div>
 <div id="ghost"></div>
 <p style="font-size:13px;opacity:.7;text-align:center">© 2026 Nellai Rajan. All rights reserved.</p>
 <script src="day.js"></script>
+<script src="extras.js"></script>
 <script>
   const $ = id => document.getElementById(id);
   const FIRST = 76, TOP = 100, LAST = 125, GROW = 8;
@@ -285,6 +286,7 @@
     else if ((k === 'scare' || k === 'sprinkler') && !p.st && !p.item) { p.item = k; p.uses = k === 'scare' ? SCARES : 0; beep(1000, 0.2); }
     else return;
     S.coins -= tools[k].cost;
+    // the saved daily gift joins the first round of a level not yet passed
     S.started = true;   // the clock starts with the first thing put on the field
     check(); save(); render();
   }
@@ -485,6 +487,9 @@
     $('msg').textContent = hint();
     $('go').textContent = waiting() ? t('back30') : t(S.lost ? 'retry' : S.paused ? 'resume' : 'pause');
     $('go').hidden = S.won;
+    const shut = waiting();
+    $('life').hidden = !shut;
+    if (shut) { $('life').textContent = lifeText(P); $('life').disabled = !canBuyLife(P); }
     $('pick').value = S.level;
     Array.from($('pick').children).forEach(o => { o.disabled = Number(o.value) > P.reached; });
   }
@@ -550,6 +555,10 @@
     if (S.lost) use(fresh(S.level));
     else S.paused = !S.paused;
     save(); render();
+  };
+  $('life').onclick = () => {
+    if (!waiting() || !buyLife(P)) return;
+    saveProgress(); use(fresh(S.level, 1)); save(); render();
   };
   // giving up a round that has started costs a try
   const giveUp = () => { if (S.started && !S.won && !S.lost) lose('gaveUp'); };
