@@ -43,5 +43,8 @@
   "clearRest": "Target reached! Bomb the crows that are left to win.",
   "dog": "Dog",
   "h78": "Tap the dog (8 coins): it chases crows for 25 seconds.",
-  "gold": "✨ Golden paddy! It sells for 15, but spoils sooner."
+  "gold": "✨ Golden paddy! It sells for 15, but spoils sooner.",
+  "saveGoal": "The field is sown. Protect it, cut {n} ripe paddy within {sec} sec.",
+  "saveHint": "Water and protect the crop. Cut it with the knife when it ripens.",
+  "fewCrops": "Too few plants are left."
 }

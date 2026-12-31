@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paddy Farm Levels 76-100</title>
+<title>Paddy Farm Levels 76-125</title>
 <style>
   body{margin:0;padding:6px 12px 12px;font-family:system-ui,sans-serif;background:#fff;color:#222;text-align:center;user-select:none;-webkit-user-select:none}
   button{font-size:16px;padding:8px 16px}
@@ -78,7 +78,7 @@
 </div>
 <div id="game" hidden>
 <div id="bar"><a href="index.html" data-t="back30"></a><label id="levelBox"><span data-t="level"></span> <select id="pick"></select></label><button id="changeLang">🌐</button></div>
-<p id="hud"><span>🌾 <b id="got">0</b>/<b id="goal">8</b></span><span>⏱ <b id="time">0</b></span><span>🥀 <b id="dead">0</b>/<b id="limit">8</b></span><span>🪙 <b id="coins">0</b></span><span><span data-t="tries"></span>: <b id="tries">2</b></span></p>
+<p id="hud"><span><span id="crop">🌾</span> <b id="got">0</b>/<b id="goal">8</b></span><span>⏱ <b id="time">0</b></span><span id="lostBox">🥀 <b id="dead">0</b>/<b id="limit">8</b></span><span>🪙 <b id="coins">0</b></span><span><span data-t="tries"></span>: <b id="tries">2</b></span></p>
 <table><thead><tr><th data-t="level"></th><th data-t="target"></th><th data-t="score"></th></tr></thead><tbody id="rows"></tbody></table>
 <div id="tray"></div>
 <div id="events" aria-live="polite"></div>
@@ -92,21 +92,24 @@
 <script src="day.js"></script>
 <script>
   const $ = id => document.getElementById(id);
-  const FIRST = 76, LAST = 100, GROW = 8;
+  const FIRST = 76, TOP = 100, LAST = 125, GROW = 8;
+  // 76 to 100 are harvest levels; 101 to 125 are "save the crop", climbing the same ladder again from 77 to 100
+  const base = level => level > TOP ? 77 + Math.round((level - TOP - 1) * 23 / 24) : level;
   const lerp = (a, b, x) => a + (b - a) * x;
   // everything that makes a level harder, from 76 (easy) to 100 (very hard)
   function config(level) {
-    const k = level - FIRST, x = k / (LAST - FIRST);
+    level = base(level);
+    const k = level - FIRST, x = k / (TOP - FIRST);
     const from = n => level >= n;
     return {
       cols: k < 5 ? 3 : 4, rows: k < 15 ? 3 : 4,
-      target: Math.round(8 + 18 * x),
-      time: Math.round(lerp(120, 280, x)),
+      target: Math.round(9 + 19 * x),
+      time: Math.round(lerp(135, 295, x)),
       limit: k < 5 ? 8 : k < 15 ? 7 : k < 20 ? 6 : 5,
       water: lerp(7, 6.5, x),               // seconds one watering lasts
       dry: lerp(17, 13, x),                // seconds without water before the plant dies
       ripe: lerp(22, 17, x),               // seconds a ripe crop waits
-      crow: from(77) ? lerp(16, 12, x) : 0, crowSpeed: lerp(0.2, 0.26, x), crowEats: lerp(9, 7, x),
+      crow: from(77) ? lerp(14, 11, x) : 0, crowSpeed: lerp(0.22, 0.27, x), crowEats: lerp(8, 6.5, x),
       sun: from(81) ? lerp(40, 28, x) : 0,
       bug: from(84) ? lerp(21, 16, x) : 0, bugEats: lerp(12, 9, x),
       storm: from(91) ? lerp(60, 52, x) : 0,
@@ -126,13 +129,28 @@
   try { P = Object.assign(P, JSON.parse(localStorage.getItem('farmProgress')) || {}); } catch (e) {}
   const saveProgress = () => { try { localStorage.setItem('farmProgress', JSON.stringify(P)); } catch (e) {} };
   if (P.reached === 75 && P.scores[75] !== undefined) { P.reached = P.max = 76; saveProgress(); }
+  if (P.reached === 100 && P.scores[100] !== undefined) { P.reached = P.max = 101; saveProgress(); }
 
-  const emptyPlot = () => ({ st: 0, g: 0, w: 0, dry: 0, ripe: 0, crow: 0, bug: 0, item: null, uses: 0, gold: false });
-  function fresh(level, tries = Math.min(P.tries[level] || 0, 1)) {
+  const emptyPlot = () => ({ st: 0, g: 0, w: 0, dry: 0, ripe: 0, crow: 0, bug: 0, item: null, uses: 0, gold: false, need: 0 });
+  function fresh(level, tries = Math.min(P.tries[level] || 0, 1), mode = level > TOP ? 'save' : 'cut') {
     const c = config(level);
-    return { level, tries, started: false, paused: false, won: false, lost: false, why: '', time: c.time, got: 0, dead: 0, coins: Math.max(START_COINS, P.wallet || 0), tool: 'seed', bomb: null, bombWait: 0, dog: 0, dogWait: 0, dogAt: null,
+    const round = { mode, level, tries, started: false, paused: false, won: false, lost: false, why: '', time: c.time, got: 0, dead: 0, coins: Math.max(START_COINS, P.wallet || 0), tool: 'seed', bomb: null, bombWait: 0, dog: 0, dogWait: 0, dogAt: null, earned: 0,
       plots: Array.from({ length: c.cols * c.rows }, emptyPlot), crowIn: c.crow, bugIn: c.bug, sunIn: c.sun, sunFor: 0, stormIn: c.storm,
       animals: [], ids: 0, buffIn: c.boss ? c.time * 0.25 : 0, bossCame: false, bossDone: false, stars: 0 };
+    return mode === 'save' ? sown(round, c) : round;
+  }
+  // "save the crop": the field is already sown; protect it until it ripens, then cut enough of it
+  const keepOf = c => ({ 9: 5, 12: 7, 16: 7 })[c.cols * c.rows];
+  function sown(r, c) {
+    r.time = Math.round(c.time * 0.75);
+    r.tool = 'water';
+    // money for one bomb a crow and one spray a pest; the coins kept from selling are not touched
+    r.coins = (c.crow ? Math.floor(r.time / c.crow) * 3 : 0) + (c.boss ? c.boss.hp * 3 : 0) + (c.bug ? Math.floor(r.time / c.bug) * 2 : 0) + 6;
+    r.buffIn = c.boss ? r.time * 0.25 : 0;
+    const order = r.plots.map((p, i) => i).sort(() => Math.random() - 0.5);
+    // it ripens late, so there is something to protect for most of the round
+    order.slice(0, keepOf(c) + (c.rows > 3 ? 5 : 3)).forEach(i => Object.assign(r.plots[i], { st: 1, w: c.water, need: Math.round(r.time * lerp(0.3, 0.5, Math.random())), gold: Math.random() < GOLD_CHANCE }));
+    return r;
   }
   let S = fresh(FIRST), C = config(FIRST), audio = null;
   const use = state => { S = state; C = config(S.level); };
@@ -218,34 +236,39 @@
     else P.tries[S.level] = S.tries;
     saveProgress();
   }
+  function win(score) {
+    S.won = true; S.animals = [];
+    S.stars = !S.dead ? 3 : S.dead <= (saving() ? 1 : C.limit / 2) ? 2 : 1;
+    // the coins go on to the next level only the first time, so replaying cannot farm them
+    // a save round has its own money, so only what its paddy sold for is added
+    if (P.scores[S.level] === undefined) P.wallet = saving() ? Math.max(START_COINS, P.wallet || 0) + S.earned : S.coins;
+    P.scores[S.level] = score;
+    P.stars = P.stars || {};
+    P.stars[S.level] = Math.max(P.stars[S.level] || 0, S.stars);
+    P.tries[S.level] = 0;
+    P.reached = Math.max(P.reached, Math.min(LAST, S.level + 1));
+    P.max = Math.max(P.max || 31, P.reached);
+    saveProgress();
+    beep(1500, 0.4);
+    try { localStorage.setItem('farmWon', S.level); } catch (e) {}
+    setTimeout(() => { location.href = 'index.html'; }, 2500);
+  }
   function check() {
     if (!running()) return;
-    if (S.dead >= C.limit) return lose('crops');
+    if (saving() ? S.got + standing() < goal() : S.dead >= C.limit) return lose(saving() ? 'fewCrops' : 'crops');
     // with the target sold and no money for a bomb, the crows left over simply fly off
-    if (S.got >= C.target && S.coins < tools.bomb.cost && !buffalo()) S.animals = [];
-    if (S.got >= C.target && (!C.boss || S.bossDone) && !S.animals.length) {
-      S.won = true;
-      S.stars = !S.dead ? 3 : S.dead <= C.limit / 2 ? 2 : 1;
-      // the coins go on to the next level only the first time, so replaying cannot farm them
-      if (P.scores[S.level] === undefined) P.wallet = S.coins;
-      P.scores[S.level] = S.got;
-      P.stars = P.stars || {};
-      P.stars[S.level] = Math.max(P.stars[S.level] || 0, S.stars);
-      P.tries[S.level] = 0;
-      P.reached = Math.max(P.reached, Math.min(LAST, S.level + 1));
-      P.max = Math.max(P.max || 31, P.reached);
-      saveProgress();
-      beep(1500, 0.4);
-      try { localStorage.setItem('farmWon', S.level); } catch (e) {}
-      setTimeout(() => { location.href = 'index.html'; }, 2500);
-      return;
-    }
+    if (S.got >= goal() && S.coins < tools.bomb.cost && !buffalo()) S.animals = [];
+    if (S.got >= goal() && (!C.boss || S.bossDone) && !S.animals.length) return win(S.got);
     // nothing sown and no money for seed: nothing more can be grown
-    if (S.got < C.target && S.coins < tools.seed.cost && !S.plots.some(p => p.st)) return lose('noCoins');
+    if (!saving() && S.got < C.target && S.coins < tools.seed.cost && !S.plots.some(p => p.st)) return lose('noCoins');
     if (S.time <= 0) lose('time');
   }
 
-  const ready = k => !waiting() && !S.paused && !S.lost && !S.won && S.level >= tools[k].from
+  const saving = () => S.mode === 'save';
+  const standing = () => S.plots.filter(p => p.st).length;
+  const usable = k => base(S.level) >= tools[k].from && !(saving() && k === 'seed');
+  const goal = () => saving() ? keepOf(C) : C.target;
+  const ready = k => !waiting() && !S.paused && !S.lost && !S.won && usable(k)
     && S.coins >= tools[k].cost && !(k === 'bomb' && (S.bombWait > 0 || S.bomb)) && !(k === 'dog' && S.dog > 0);
   // a tap, or a thing dragged from the tray, on a plot
   function act(i) {
@@ -255,7 +278,7 @@
       if (!ready(k)) return beep(120, 0.1);
       S.bomb = { i, t: 0.4 }; S.bombWait = 3; beep(300, 0.1);
     } else if (!ready(k)) return beep(120, 0.1);
-    else if (k === 'cut' && p.st === 2) { S.coins += (p.gold ? GOLD_SALE : SALE) - HARVEST; beep(p.gold ? 1600 : 880, p.gold ? 0.35 : 0.12); clear(p); S.got++; }
+    else if (k === 'cut' && p.st === 2) { const paid = (p.gold ? GOLD_SALE : SALE) - HARVEST; S.coins += paid; S.earned += paid; beep(p.gold ? 1600 : 880, p.gold ? 0.35 : 0.12); clear(p); S.got++; }
     else if (k === 'seed' && !p.st && !p.item) { p.st = 1; p.gold = Math.random() < GOLD_CHANCE; beep(p.gold ? 1600 : 500, p.gold ? 0.3 : 0.08); }
     else if (k === 'water' && p.st === 1) { p.w = C.water; p.dry = 0; beep(900, 0.08); }
     else if (k === 'spray' && p.bug) { p.bug = 0; beep(600, 0.1); }
@@ -284,9 +307,9 @@
       if (p.st === 1) {
         if (p.w > 0) {
           p.g += dt; p.w = Math.max(0, p.w - dt * drain);
-          if (p.g >= GROW) { p.st = 2; p.ripe = C.ripe * (p.gold ? 0.6 : 1); }   // golden paddy spoils sooner
+          if (p.g >= (p.need || GROW)) { p.st = 2; p.ripe = C.ripe * (p.gold ? 0.6 : 1); }   // golden paddy spoils sooner
         } else if ((p.dry += dt * drain) >= C.dry) die(p);
-      } else if (p.st === 2 && (p.ripe -= dt) <= 0) die(p);
+      } else if (p.st === 2 && !saving() && (p.ripe -= dt) <= 0) die(p);
       if (p.st && p.bug && (p.bug -= dt) <= 0) die(p);
     });
     // the dog chases one crow every two seconds while it is on duty
@@ -301,7 +324,7 @@
       }
     }
     // crows and the buffalo come in from the left and walk to the right
-    if (C.crow && S.got < C.target && (S.crowIn -= dt) <= 0) {
+    if (C.crow && S.got < goal() && (S.crowIn -= dt) <= 0) {
       S.animals.push({ id: ++S.ids, type: 'crow', row: Math.floor(Math.random() * C.rows), x: -0.6, eat: C.crowEats });
       S.crowIn = C.crow; beep(1800, 0.12);
     }
@@ -315,7 +338,8 @@
     }
     // the storm flattens every ripe crop, and waters the rest
     if (C.storm && (S.stormIn -= dt) <= 0) {
-      S.plots.forEach(p => { if (p.st === 2) die(p); else if (p.st === 1) { p.w = C.water; p.dry = 0; } });
+      // when saving the crop, the storm washes the water away instead
+      S.plots.forEach(p => { if (saving()) p.w = 0; else if (p.st === 2) die(p); else if (p.st === 1) { p.w = C.water; p.dry = 0; } });
       S.stormIn = C.storm; beep(90, 1);
     }
     for (const a of S.animals.slice()) {
@@ -400,21 +424,23 @@
     if (S.won) return t('pass', { n: S.level });
     if (S.paused) return t('paused');
     if (!S.started) {
-      const news = { 77: 'h77', 78: 'h78', 80: 'h80', 81: 'h81', 84: 'h84', 86: 'h86', 90: 'h80', 91: 'h91', 100: 'h80' }[S.level];
+      if (saving()) return t('saveGoal', { n: keepOf(C), sec: S.time });
+      const news = { 77: 'h77', 78: 'h78', 80: 'h80', 81: 'h81', 84: 'h84', 86: 'h86', 90: 'h80', 91: 'h91', 100: 'h80' }[base(S.level)];
       return (news ? t(news) + ' ' : t('h76') + ' ') + t('goal', { goal: C.target, sec: C.time, limit: C.limit });
     }
     if (buffalo()) return t('buffalo', { n: buffalo().hp });
-    if (S.got >= C.target && S.animals.length) return t('clearRest');
+    if (S.got >= goal() && S.animals.length) return t('clearRest');
     if (S.animals.length) return t('h77');
     if (S.plots.some(p => p.bug)) return t('h84');
     if (S.plots.some(p => p.st && p.gold)) return t('gold');
-    return t('h76');
+    return saving() ? t('saveHint') : t('h76');
   }
 
   function render() {
     if (!T) return;
     build();
-    $('got').textContent = S.got; $('goal').textContent = C.target;
+    $('got').textContent = S.got; $('goal').textContent = goal();
+    $('lostBox').hidden = saving();   // there the limit is the goal itself
     $('time').textContent = Math.ceil(S.time);
     $('dead').textContent = S.dead; $('limit').textContent = C.limit;
     $('coins').textContent = S.coins;
@@ -429,8 +455,8 @@
     S.plots.forEach((p, i) => {
       const el = $('field').children[i];
       el.className = 'plot' + (p.st && p.gold ? ' golden' : '') + (p.st === 2 ? ' ripe' : p.st === 1 ? (p.w > 0 ? ' wet' : ' dry') : '');
-      let html = p.item ? tools[p.item].icon : p.st === 2 ? '🌾' : p.st === 1 ? (p.g < GROW / 2 ? '🌱' : '🌿') : '';
-      if (p.st === 1) html += '<u class="grow" style="width:' + 84 * p.g / GROW + '%"></u><u style="width:' + 84 * p.w / C.water + '%"></u>';
+      let html = p.item ? tools[p.item].icon : p.st === 2 ? '🌾' : p.st === 1 ? (p.g < (p.need || GROW) / 2 ? '🌱' : '🌿') : '';
+      if (p.st === 1) html += '<u class="grow" style="width:' + 84 * p.g / (p.need || GROW) + '%"></u><u style="width:' + 84 * p.w / C.water + '%"></u>';
       if (p.st === 1 && p.w <= 0) html += '<b>💧</b>';
       if (p.st && p.gold) html += '<strong>✨</strong>';
       if (p.item === 'scare') html += '<i>' + p.uses + '/' + SCARES + '</i>';
@@ -442,7 +468,7 @@
     drawDog();
     Object.keys(tools).forEach(k => {
       const el = $('tool-' + k), it = tools[k];
-      el.hidden = S.level < it.from;
+      el.hidden = !usable(k);
       el.className = 'tool' + (S.tool === k ? ' on' : '') + (ready(k) ? '' : ' off');
       const note = k === 'dog' && S.dog > 0 ? '⏳' + Math.ceil(S.dog) : k === 'cut' ? '🪙' + HARVEST : !it.cost ? '🆓' : k === 'bomb' && S.bombWait > 0 ? '⏳' + Math.ceil(S.bombWait) : '🪙' + it.cost;
       el.innerHTML = '<b>' + it.icon + '</b><small>' + note + '</small>';
@@ -452,7 +478,7 @@
     document.querySelector('th[data-t="level"]').hidden = !all;
     $('rows').innerHTML = Array.from({ length: LAST - FIRST + 1 }, (_, i) => FIRST + i)
       .filter(n => all || n === S.level)
-      .map(n => '<tr>' + (all ? '<td>' + n + '</td>' : '') + '<td>' + config(n).target + ' 🌾</td><td>' + (P.scores[n] ?? '-') + ' ' + '⭐'.repeat((P.stars || {})[n] || 0) + '</td></tr>').join('');
+      .map(n => '<tr>' + (all ? '<td>' + n + '</td>' : '') + '<td>' + (n > TOP ? keepOf(config(n)) + ' 🌱' : config(n).target + ' 🌾') + '</td><td>' + (P.scores[n] ?? '-') + ' ' + '⭐'.repeat((P.stars || {})[n] || 0) + '</td></tr>').join('');
     $('banner').hidden = !(S.won || S.lost);
     $('banner').textContent = S.lost ? '💀 ' + t('gameover') : '🏆 ' + t('win') + ' ' + '⭐'.repeat(S.stars);
     $('banner').style.background = S.lost ? '#c62828' : '#2e7d32';
@@ -561,7 +587,7 @@
     } catch (e) {}
     const open = n => n >= FIRST && n <= Math.min(LAST, P.reached);
     if (P.reached < FIRST) { location.replace('index.html'); return; }
-    if (kept && !open(kept.level)) kept = null;
+    if (kept && (!open(kept.level) || (kept.mode === 'save') !== (kept.level > TOP))) kept = null;
     const unfinished = kept && kept.started && !kept.won && !kept.lost;
     if (kept && (!open(pick) || pick === kept.level) && !kept.won) { use(kept); if (unfinished) S.paused = true; }
     else {
