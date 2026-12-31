@@ -307,6 +307,7 @@
   if (P.reached === 60 && P.scores[60] !== undefined) { P.reached = P.max = 61; saveProgress(); }
   if (P.reached === 65 && P.scores[65] !== undefined) { P.reached = P.max = 66; saveProgress(); }
   if (P.reached === 70 && P.scores[70] !== undefined) { P.reached = P.max = 71; saveProgress(); }
+  if (P.reached === 75 && P.scores[75] !== undefined) { P.reached = P.max = 76; saveProgress(); }
   const highest = () => P.reached;
 
   const COLS = 5, ROWS = 5, CELLS = COLS * ROWS;
@@ -455,7 +456,7 @@
       P.stars = P.stars || {};
       P.stars[S.level] = Math.max(P.stars[S.level] || 0, S.stars);
       P.tries[S.level] = 0;
-      P.reached = Math.max(P.reached, Math.min(last, S.level + 1));
+      P.reached = Math.max(P.reached, Math.min(last + 1, S.level + 1));   // 76 is the first paddy level, on rice.html
       P.max = Math.max(P.max || 31, P.reached);
       saveProgress();
       beep(1500, 0.4);
@@ -717,8 +718,8 @@
   $('retry').onclick = () => {
     if (waiting()) { location.href = 'index.html'; return; }
     S = S.tries >= 2 ? fresh(setStart(S.level), S.level > 50 ? 0 : undefined) : fresh(S.level, S.tries); save(); render(); };
-  for (let n = 31; n <= last; n++) {
-    if (!goals[n] && n !== 43 && n !== 44) continue;   // 43 and 44 open the basket game
+  for (let n = 31; n <= 100; n++) {   // 76 to 100 are on rice.html
+    if (n <= last && !goals[n] && n !== 43 && n !== 44) continue;   // 43 and 44 open the basket game
     const o = document.createElement('option');
     o.value = n; o.textContent = n;
     $('pick').appendChild(o);
@@ -731,6 +732,13 @@
       save();
       try { localStorage.setItem('farmPick', n); } catch (e) {}
       location.href = 'games.html';
+      return;
+    }
+    if (n <= highest() && n > last) {
+      if (!S.lost && attack()) lose();
+      save();
+      try { localStorage.setItem('farmPick', n); } catch (e) {}
+      location.href = 'rice.html';
       return;
     }
     if (n <= highest() && n !== S.level) {

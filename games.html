@@ -208,7 +208,7 @@
     if (n > P.reached || n === LEVEL) return;
     if (S.started && !S.over) lose();   // leaving a round costs a try, the same as Restart
     try { localStorage.setItem('farmPick', n); } catch (e) {}
-    location.href = n === 43 || n === 44 ? 'games.html' : 'farm.html';
+    location.href = n === 43 || n === 44 ? 'games.html' : n > 75 ? 'rice.html' : 'farm.html';
   };
   function chooseScreen() { T = null; $('game').hidden = true; $('langScreen').hidden = false; }
   async function setLanguage(name) {

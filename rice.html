@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paddy Farm Levels 76-100</title>
+<style>
+  body{margin:0;padding:6px 12px 12px;font-family:system-ui,sans-serif;background:#fff;color:#222;text-align:center;user-select:none;-webkit-user-select:none}
+  button{font-size:16px;padding:8px 16px}
+  [hidden]{display:none!important}
+  #game{max-width:400px;margin:0 auto}
+  #bar{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  #bar a,#game #bar button{margin:0;padding:8px 14px;font-size:14px;line-height:1.2;text-decoration:none;color:#222;background:#fff;border:1px solid #2e7d32;border-radius:12px}
+  #levelBox{font-size:14px;font-weight:bold;white-space:nowrap;background:#fff;border:1px solid #2e7d32;border-radius:12px;padding:3px 6px}
+  #pick{font-size:15px;border-radius:8px}
+  #hud{display:flex;justify-content:center;flex-wrap:wrap;gap:2px 12px;margin:6px 0;padding:6px 10px;border-radius:16px;background:#2e7d32;color:#fff;font-size:15px}
+  #game table{width:100%;margin:0 0 6px;border-collapse:separate;border-spacing:0;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 6px 20px #2e7d3222}
+  #game th,#game td{padding:3px 4px}
+  #game th{background:#2e7d32;color:#fff;font-size:12px;text-transform:uppercase}
+  .plot .boom{position:absolute;right:1px;bottom:8px;font-size:24px}
+  .tool.off{opacity:.45;background:#eee}
+  .fly{position:fixed;font-size:32px;pointer-events:none;filter:brightness(0);z-index:9;animation:away 1.1s ease-in forwards}
+  .bang{position:fixed;font-size:56px;pointer-events:none;z-index:9;transform:translate(-50%,-50%);animation:bang .8s ease-out forwards}
+  @keyframes away{to{transform:translate(var(--dx),-70vh) scale(1.4) rotate(-25deg);opacity:0}}
+  .fall{position:fixed;font-size:32px;pointer-events:none;filter:brightness(0);z-index:9;animation:drop .9s ease-in forwards}
+  @keyframes drop{to{transform:translateY(70px) rotate(200deg);opacity:0}}
+  @keyframes bang{to{transform:translate(-50%,-50%) scale(2);opacity:0}}
+  #wrap{position:relative;overflow-x:clip}
+  #zoo{position:absolute;inset:0;pointer-events:none}
+  .animal{position:absolute;transform:translate(-50%,-50%);transition:left .25s linear,top .25s linear;z-index:5;line-height:1}
+  .animal span{display:block;font-size:34px;transform:scaleX(-1)}
+  .animal.crow span{filter:brightness(0)}
+  .animal.buff span{font-size:46px}
+  .animal.eating span{animation:peck .3s ease-in-out infinite alternate}
+  .animal small{display:block;font-size:11px;font-weight:bold;background:#fff;color:#b71c1c;border-radius:6px}
+  @keyframes peck{from{translate:0 -3px}to{translate:0 4px}}
+  #field{border-right:6px solid #e53935}
+  .plot i{position:absolute;bottom:1px;right:3px;font-size:11px;font-style:normal;font-weight:bold;color:#fff}
+  .plot.golden{box-shadow:inset 0 0 0 3px #ffd600,0 0 10px #ffd600}
+  .plot strong{position:absolute;top:0;left:2px;font-size:16px;pointer-events:none}
+  .plot.golden.ripe{background:#ffd600;box-shadow:inset 0 0 0 4px #ff6f00,0 0 12px #ffd600}
+  .animal.dog{transition:left .5s,top .5s}
+  .animal.dog span{filter:none;font-size:38px}
+  #ghost{position:fixed;font-size:46px;pointer-events:none;transform:translate(-50%,-80%);display:none;z-index:10}
+  #events{min-height:20px;font-size:14px;font-weight:bold;margin:2px 0}
+  #field{display:grid;gap:5px;padding:7px;position:relative;margin:0 auto;border-radius:14px;background:#7cb342;box-shadow:0 8px 22px #33691e55;box-sizing:border-box;touch-action:manipulation}
+  #field.sun{background:#ffb300}#field.storm{background:#546e7a}
+  .plot{position:relative;aspect-ratio:1;min-width:0;min-height:0;border-radius:10px;background:#8d6e63;display:flex;align-items:center;justify-content:center;font-size:34px;cursor:pointer;overflow:hidden;touch-action:manipulation}
+  .plot.wet{background:#6d4c41}
+  .plot.dry{background:#d7a86e;animation:blink .5s ease-in-out infinite alternate}
+  .plot.ripe{background:#ffe082;box-shadow:inset 0 0 0 3px #f57f17}
+  @keyframes blink{to{filter:brightness(1.25)}}
+  .plot b{position:absolute;top:0;right:2px;font-size:22px;font-weight:normal;pointer-events:none}
+  .plot b.crow{filter:brightness(0);font-size:28px}.plot b.bug{left:2px;right:auto}
+  .animal{will-change:left}
+  .plot u{position:absolute;left:8%;bottom:4px;height:5px;border-radius:3px;background:#29b6f6;text-decoration:none;pointer-events:none}
+  .plot u.grow{bottom:11px;background:#66bb6a}
+  .plot em{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-style:normal;background:#0003;pointer-events:none}
+  .plot em small{font-size:12px;font-weight:bold;background:#fff;color:#b71c1c;border-radius:6px;padding:0 5px}
+  #tray{display:flex;gap:4px;justify-content:center;margin:7px 0}
+  .tool{touch-action:none;flex:1 1 0;min-width:0;max-width:74px;padding:5px 0;border:2px solid #a5d6a7;border-radius:12px;background:#fff;cursor:pointer}
+  .tool b{display:block;font-size:24px;line-height:1.25;font-weight:normal;pointer-events:none}
+  .tool small{display:block;font-size:11px;white-space:nowrap;pointer-events:none}
+  .tool.on{border-color:#e65100;background:#fff3e0;box-shadow:0 0 10px #ff980099}
+  #msg{margin:7px 0;padding:8px 10px;border-radius:14px;background:#fff;border-left:5px solid #ffb300;text-align:left;font-size:14px;line-height:1.4}
+  #banner{font-size:26px;font-weight:bold;padding:10px;margin:6px auto;border-radius:12px;color:#fff}
+  #controls{display:flex;gap:10px;margin:6px 0}
+  #game #controls button{flex:1;border:0;border-radius:99px;padding:12px;font-weight:bold;color:#fff;background:linear-gradient(135deg,#43a047,#2e7d32)}
+</style>
+<link rel="stylesheet" href="anim.css">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2658904906539710"
+     crossorigin="anonymous"></script>
+</head>
+<body class="farm">
+<div id="langScreen" hidden>
+  <h2>Select language<br>மொழியைத் தேர்ந்தெடுக்கவும்<br>भाषा चुनें</h2>
+  <p><button data-lang="tamil">தமிழ்</button> <button data-lang="english">English</button> <button data-lang="hindi">हिन्दी</button></p>
+</div>
+<div id="game" hidden>
+<div id="bar"><a href="index.html" data-t="back30"></a><label id="levelBox"><span data-t="level"></span> <select id="pick"></select></label><button id="changeLang">🌐</button></div>
+<p id="hud"><span>🌾 <b id="got">0</b>/<b id="goal">8</b></span><span>⏱ <b id="time">0</b></span><span>🥀 <b id="dead">0</b>/<b id="limit">8</b></span><span>🪙 <b id="coins">0</b></span><span><span data-t="tries"></span>: <b id="tries">2</b></span></p>
+<table><thead><tr><th data-t="level"></th><th data-t="target"></th><th data-t="score"></th></tr></thead><tbody id="rows"></tbody></table>
+<div id="tray"></div>
+<div id="events" aria-live="polite"></div>
+<div id="wrap"><div id="field"></div><div id="zoo"></div></div>
+<div id="banner" hidden></div>
+<p id="msg" aria-live="polite"></p>
+<p id="controls"><button id="go"></button> <button id="restart" data-t="restart"></button></p>
+</div>
+<div id="ghost"></div>
+<p style="font-size:13px;opacity:.7;text-align:center">© 2026 Nellai Rajan. All rights reserved.</p>
+<script src="day.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const FIRST = 76, LAST = 100, GROW = 8;
+  const lerp = (a, b, x) => a + (b - a) * x;
+  // everything that makes a level harder, from 76 (easy) to 100 (very hard)
+  function config(level) {
+    const k = level - FIRST, x = k / (LAST - FIRST);
+    const from = n => level >= n;
+    return {
+      cols: k < 5 ? 3 : 4, rows: k < 15 ? 3 : 4,
+      target: Math.round(8 + 18 * x),
+      time: Math.round(lerp(120, 280, x)),
+      limit: k < 5 ? 8 : k < 15 ? 7 : k < 20 ? 6 : 5,
+      water: lerp(7, 6.5, x),               // seconds one watering lasts
+      dry: lerp(17, 13, x),                // seconds without water before the plant dies
+      ripe: lerp(22, 17, x),               // seconds a ripe crop waits
+      crow: from(77) ? lerp(16, 12, x) : 0, crowSpeed: lerp(0.2, 0.26, x), crowEats: lerp(9, 7, x),
+      sun: from(81) ? lerp(40, 28, x) : 0,
+      bug: from(84) ? lerp(21, 16, x) : 0, bugEats: lerp(12, 9, x),
+      storm: from(91) ? lerp(60, 52, x) : 0,
+      boss: { 80: { hp: 2, speed: 0.11, eats: 4 }, 90: { hp: 3, speed: 0.12, eats: 3.5 }, 100: { hp: 4, speed: 0.13, eats: 3 } }[level]
+    };
+  }
+  // only water is free; coins come from selling the paddy
+  const SALE = 5, HARVEST = 1, START_COINS = 15, SCARES = 3, GOLD_SALE = 15, GOLD_CHANCE = 0.1, DOG_TIME = 25;
+  const tools = {
+    seed: { icon: '🌱', from: 76, cost: 2 }, water: { icon: '💧', from: 76, cost: 0 },
+    cut: { icon: '🔪', from: 76, cost: 0 },   // its charge is taken from the sale
+    bomb: { icon: '💣', from: 77, cost: 3 }, spray: { icon: '🧴', from: 84, cost: 2 },
+    dog: { icon: '🐕', from: 78, cost: 8 }, scare: { icon: '🎃', from: 81, cost: 8 }, sprinkler: { icon: '⛲', from: 86, cost: 15 }
+  };
+
+  let P = { reached: 31, tries: {}, scores: {} };
+  try { P = Object.assign(P, JSON.parse(localStorage.getItem('farmProgress')) || {}); } catch (e) {}
+  const saveProgress = () => { try { localStorage.setItem('farmProgress', JSON.stringify(P)); } catch (e) {} };
+  if (P.reached === 75 && P.scores[75] !== undefined) { P.reached = P.max = 76; saveProgress(); }
+
+  const emptyPlot = () => ({ st: 0, g: 0, w: 0, dry: 0, ripe: 0, crow: 0, bug: 0, item: null, uses: 0, gold: false });
+  function fresh(level, tries = Math.min(P.tries[level] || 0, 1)) {
+    const c = config(level);
+    return { level, tries, started: false, paused: false, won: false, lost: false, why: '', time: c.time, got: 0, dead: 0, coins: Math.max(START_COINS, P.wallet || 0), tool: 'seed', bomb: null, bombWait: 0, dog: 0, dogWait: 0, dogAt: null,
+      plots: Array.from({ length: c.cols * c.rows }, emptyPlot), crowIn: c.crow, bugIn: c.bug, sunIn: c.sun, sunFor: 0, stormIn: c.storm,
+      animals: [], ids: 0, buffIn: c.boss ? c.time * 0.25 : 0, bossCame: false, bossDone: false, stars: 0 };
+  }
+  let S = fresh(FIRST), C = config(FIRST), audio = null;
+  const use = state => { S = state; C = config(S.level); };
+  const save = () => { try { localStorage.setItem('paddyRound2', JSON.stringify(S)); } catch (e) {} };
+
+  function beep(freq, length) {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      audio.resume();
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.2, audio.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + length);
+      o.connect(g); g.connect(audio.destination);
+      o.start(); o.stop(audio.currentTime + length);
+    } catch (e) {}
+  }
+
+  // a cracker: a burst of noise, then the crows crying as they leave
+  function bang(crows) {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      audio.resume();
+      const n = Math.floor(audio.sampleRate * 0.6), buffer = audio.createBuffer(1, n, audio.sampleRate), data = buffer.getChannelData(0);
+      for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+      const source = audio.createBufferSource(), g = audio.createGain();
+      source.buffer = buffer; g.gain.value = 0.8;
+      source.connect(g); g.connect(audio.destination); source.start();
+      for (let k = 0; k < (crows ? 3 : 0); k++) {
+        const o = audio.createOscillator(), v = audio.createGain(), at = audio.currentTime + 0.3 + k * 0.22;
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(900, at); o.frequency.exponentialRampToValueAtTime(420, at + 0.16);
+        v.gain.setValueAtTime(0.0001, at); v.gain.exponentialRampToValueAtTime(0.25, at + 0.02); v.gain.exponentialRampToValueAtTime(0.001, at + 0.18);
+        o.connect(v); v.connect(audio.destination); o.start(at); o.stop(at + 0.2);
+      }
+    } catch (e) {}
+  }
+  function bark() { beep(260, 0.09); window.setTimeout(() => beep(230, 0.12), 130); }
+  function show(cls, text, el, dx) {
+    const r = el.getBoundingClientRect(), b = document.createElement('div');
+    b.className = cls; b.textContent = text;
+    b.style.left = (r.left + r.width / 2 - (cls === 'bang' ? 0 : 16)) + 'px';
+    b.style.top = (r.top + r.height / 2 - (cls === 'bang' ? 0 : 16)) + 'px';
+    if (dx) b.style.setProperty('--dx', dx + 'px');
+    document.body.appendChild(b);
+    setTimeout(() => b.remove(), 1200);
+  }
+  // the cell an animal is standing on
+  const cellOf = a => a.row * C.cols + Math.max(0, Math.min(C.cols - 1, Math.round(a.x)));
+  const buffalo = () => S.animals.find(a => a.type === 'buff');
+  const animalEl = a => $('zoo').querySelector('[data-id="' + a.id + '"]');
+  // the bomb kills only what is standing on its own cell
+  const onCell = (a, i) => a.row === Math.floor(i / C.cols) && a.x >= -0.6 && Math.abs(a.x - i % C.cols) <= 0.65;
+  function explode(i) {
+    const hit = S.animals.filter(a => a.type === 'crow' && onCell(a, i));
+    bang(hit.length > 0);
+    const cell = $('field').children[i];
+    if (cell) show('bang', '💥', cell);
+    hit.forEach(a => { const el = animalEl(a); if (el) show('fall', '🐦', el); });
+    S.animals = S.animals.filter(a => !hit.includes(a));
+    const b = buffalo();
+    if (b && onCell(b, i) && --b.hp <= 0) { S.animals = S.animals.filter(a => a !== b); S.bossDone = true; beep(1300, 0.4); }
+  }
+
+  const waiting = () => S.level === P.lockLevel ? Math.max(0, Math.ceil(((P.lockUntil || 0) - Date.now()) / 60000)) : 0;
+  const running = () => S.started && !S.paused && !S.won && !S.lost;
+  const around = (i, n, plus) => {
+    const dx = Math.abs(i % C.cols - n % C.cols), dy = Math.abs(Math.floor(i / C.cols) - Math.floor(n / C.cols));
+    return plus ? dx + dy <= 1 : dx <= 1 && dy <= 1;
+  };
+  const clear = p => Object.assign(p, emptyPlot(), { item: p.item });
+  function die(p) {
+    if (!p.st) return;
+    clear(p); S.dead++; beep(200, 0.3);
+  }
+
+  function lose(why) {
+    S.lost = true; S.why = why;
+    beep(330, 0.6);
+    if (S.level < P.reached || P.scores[S.level] !== undefined) return;   // practising a passed level costs nothing
+    S.tries++;
+    if (S.tries >= 2) { P.tries[S.level] = 0; P.lockLevel = S.level; P.lockUntil = Date.now() + 2 * 60 * 60 * 1000; }
+    else P.tries[S.level] = S.tries;
+    saveProgress();
+  }
+  function check() {
+    if (!running()) return;
+    if (S.dead >= C.limit) return lose('crops');
+    // with the target sold and no money for a bomb, the crows left over simply fly off
+    if (S.got >= C.target && S.coins < tools.bomb.cost && !buffalo()) S.animals = [];
+    if (S.got >= C.target && (!C.boss || S.bossDone) && !S.animals.length) {
+      S.won = true;
+      S.stars = !S.dead ? 3 : S.dead <= C.limit / 2 ? 2 : 1;
+      // the coins go on to the next level only the first time, so replaying cannot farm them
+      if (P.scores[S.level] === undefined) P.wallet = S.coins;
+      P.scores[S.level] = S.got;
+      P.stars = P.stars || {};
+      P.stars[S.level] = Math.max(P.stars[S.level] || 0, S.stars);
+      P.tries[S.level] = 0;
+      P.reached = Math.max(P.reached, Math.min(LAST, S.level + 1));
+      P.max = Math.max(P.max || 31, P.reached);
+      saveProgress();
+      beep(1500, 0.4);
+      try { localStorage.setItem('farmWon', S.level); } catch (e) {}
+      setTimeout(() => { location.href = 'index.html'; }, 2500);
+      return;
+    }
+    // nothing sown and no money for seed: nothing more can be grown
+    if (S.got < C.target && S.coins < tools.seed.cost && !S.plots.some(p => p.st)) return lose('noCoins');
+    if (S.time <= 0) lose('time');
+  }
+
+  const ready = k => !waiting() && !S.paused && !S.lost && !S.won && S.level >= tools[k].from
+    && S.coins >= tools[k].cost && !(k === 'bomb' && (S.bombWait > 0 || S.bomb)) && !(k === 'dog' && S.dog > 0);
+  // a tap, or a thing dragged from the tray, on a plot
+  function act(i) {
+    const k = S.tool, p = S.plots[i];
+    if (S.paused || S.lost || S.won || waiting()) return;
+    if (k === 'bomb') {
+      if (!ready(k)) return beep(120, 0.1);
+      S.bomb = { i, t: 0.4 }; S.bombWait = 3; beep(300, 0.1);
+    } else if (!ready(k)) return beep(120, 0.1);
+    else if (k === 'cut' && p.st === 2) { S.coins += (p.gold ? GOLD_SALE : SALE) - HARVEST; beep(p.gold ? 1600 : 880, p.gold ? 0.35 : 0.12); clear(p); S.got++; }
+    else if (k === 'seed' && !p.st && !p.item) { p.st = 1; p.gold = Math.random() < GOLD_CHANCE; beep(p.gold ? 1600 : 500, p.gold ? 0.3 : 0.08); }
+    else if (k === 'water' && p.st === 1) { p.w = C.water; p.dry = 0; beep(900, 0.08); }
+    else if (k === 'spray' && p.bug) { p.bug = 0; beep(600, 0.1); }
+    else if ((k === 'scare' || k === 'sprinkler') && !p.st && !p.item) { p.item = k; p.uses = k === 'scare' ? SCARES : 0; beep(1000, 0.2); }
+    else return;
+    S.coins -= tools[k].cost;
+    S.started = true;   // the clock starts with the first thing put on the field
+    check(); save(); render();
+  }
+
+  const pickOne = list => list[Math.floor(Math.random() * list.length)];
+  function tick(dt) {
+    if (!running()) return;
+    S.time = Math.max(0, S.time - dt);
+    S.bombWait = Math.max(0, S.bombWait - dt);
+    if (S.bomb && (S.bomb.t -= dt) <= 0) { const at = S.bomb.i; S.bomb = null; explode(at); }
+    if (C.sun) {
+      if (S.sunFor > 0) S.sunFor -= dt;
+      else if ((S.sunIn -= dt) <= 0) { S.sunFor = 8; S.sunIn = C.sun; }
+    }
+    const drain = S.sunFor > 0 ? 2 : 1;
+    S.plots.forEach((p, i) => {
+      if (p.item === 'sprinkler') S.plots.forEach((q, n) => { if (q.st === 1 && around(i, n, true)) { q.w = Math.max(q.w, 1); q.dry = 0; } });
+    });
+    S.plots.forEach(p => {
+      if (p.st === 1) {
+        if (p.w > 0) {
+          p.g += dt; p.w = Math.max(0, p.w - dt * drain);
+          if (p.g >= GROW) { p.st = 2; p.ripe = C.ripe * (p.gold ? 0.6 : 1); }   // golden paddy spoils sooner
+        } else if ((p.dry += dt * drain) >= C.dry) die(p);
+      } else if (p.st === 2 && (p.ripe -= dt) <= 0) die(p);
+      if (p.st && p.bug && (p.bug -= dt) <= 0) die(p);
+    });
+    // the dog chases one crow every two seconds while it is on duty
+    if (S.dog > 0) {
+      S.dog = Math.max(0, S.dog - dt); S.dogWait -= dt;
+      const a = S.animals.find(q => q.type === 'crow' && q.x >= 0);
+      if (a && S.dogWait <= 0) {
+        const el = animalEl(a);
+        if (el) show('fly', '🐦', el, Math.random() * 300 - 150);
+        S.animals.splice(S.animals.indexOf(a), 1);
+        S.dogAt = { row: a.row, x: a.x }; S.dogWait = 2; bark();
+      }
+    }
+    // crows and the buffalo come in from the left and walk to the right
+    if (C.crow && S.got < C.target && (S.crowIn -= dt) <= 0) {
+      S.animals.push({ id: ++S.ids, type: 'crow', row: Math.floor(Math.random() * C.rows), x: -0.6, eat: C.crowEats });
+      S.crowIn = C.crow; beep(1800, 0.12);
+    }
+    if (C.boss && !S.bossCame && (S.buffIn -= dt) <= 0) {
+      S.animals.push({ id: ++S.ids, type: 'buff', row: Math.floor(Math.random() * C.rows), x: -0.6, eat: C.boss.eats, hp: C.boss.hp });
+      S.bossCame = true; beep(110, 0.7);
+    }
+    if (C.bug && (S.bugIn -= dt) <= 0) {
+      const free = S.plots.filter(p => p.st && !p.bug);
+      if (free.length) { pickOne(free).bug = C.bugEats; S.bugIn = C.bug; beep(250, 0.12); }
+    }
+    // the storm flattens every ripe crop, and waters the rest
+    if (C.storm && (S.stormIn -= dt) <= 0) {
+      S.plots.forEach(p => { if (p.st === 2) die(p); else if (p.st === 1) { p.w = C.water; p.dry = 0; } });
+      S.stormIn = C.storm; beep(90, 1);
+    }
+    for (const a of S.animals.slice()) {
+      const col = Math.round(a.x), crow = a.type === 'crow', full = crow ? C.crowEats : C.boss.eats;
+      a.eating = false;
+      if (col >= 0 && col < C.cols && Math.abs(a.x - col) < 0.15) {
+        const p = S.plots[a.row * C.cols + col];
+        // a scarecrow turns back three crows; the buffalo walks past it
+        if (crow && p.item === 'scare') {
+          S.animals.splice(S.animals.indexOf(a), 1); beep(700, 0.2);
+          if (--p.uses <= 0) p.item = null;
+          continue;
+        }
+        if (p.st) {   // it stops to eat
+          a.eating = true;
+          if ((a.eat -= dt) <= 0) { die(p); a.eat = full; }
+          continue;
+        }
+      }
+      a.eat = full;
+      a.x += dt * (crow ? C.crowSpeed : C.boss.speed);
+      if (a.x > C.cols - 0.4) return lose('escaped');   // out on the right side
+    }
+    check();
+  }
+
+  let T = null;
+  const t = (key, values = {}) => Object.entries(values).reduce((text, [k, v]) => text.replace('{' + k + '}', v), T[key]);
+  let built = '';
+  function build() {
+    const size = C.cols + 'x' + C.rows;
+    if (built === size) return;
+    built = size;
+    $('field').innerHTML = '';
+    $('field').style.gridTemplateColumns = 'repeat(' + C.cols + ',minmax(0,1fr))';
+    // as wide as the screen allows while the whole game still fits without scrolling
+    $('field').style.width = 'min(100%, max(210px, calc((100vh - 420px) * ' + C.cols / C.rows + ')))';
+    for (let i = 0; i < C.cols * C.rows; i++) {
+      const el = document.createElement('div');
+      el.className = 'plot'; el.dataset.i = i;
+      el.onpointerdown = e => {
+        e.preventDefault();
+        if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+        act(i);
+      };
+      $('field').appendChild(el);
+    }
+  }
+  let drag = null;
+  const follow = e => { $('ghost').style.left = e.clientX + 'px'; $('ghost').style.top = e.clientY + 'px'; };
+  const stopDrag = () => { drag = null; $('ghost').style.display = 'none'; };
+  Object.keys(tools).forEach(k => {
+    const el = document.createElement('div');
+    el.className = 'tool'; el.id = 'tool-' + k;
+    el.onpointerdown = e => {
+      e.preventDefault();
+      if (k === 'dog') {
+        if (!ready(k) || !S.started) return beep(120, 0.1);
+        S.coins -= tools.dog.cost; S.dog = DOG_TIME; S.dogWait = 0; S.dogAt = null; bark(); save(); render();
+        return;
+      }
+      if (el.releasePointerCapture && el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+      S.tool = k; drag = k;   // drag it to the field, or tap it and then tap the field
+      $('ghost').textContent = tools[k].icon; $('ghost').style.display = 'block'; follow(e);
+      beep(600, 0.04); render();
+    };
+    $('tray').appendChild(el);
+  });
+  document.addEventListener('pointermove', e => { if (drag) follow(e); });
+  document.addEventListener('pointercancel', stopDrag);
+  document.addEventListener('pointerup', e => {
+    if (!drag) return;
+    const under = document.elementFromPoint(e.clientX, e.clientY), cell = under && under.closest('.plot');
+    if (cell) act(Number(cell.dataset.i));
+    stopDrag();
+  });
+
+  function hint() {
+    const wait = waiting();
+    if (wait) return t('wait', { l: S.level, n: wait });
+    if (S.lost) return t(S.why) + (S.tries < 2 ? ' ' + t('lost', { n: 2 - S.tries }) : '');
+    if (S.won) return t('pass', { n: S.level });
+    if (S.paused) return t('paused');
+    if (!S.started) {
+      const news = { 77: 'h77', 78: 'h78', 80: 'h80', 81: 'h81', 84: 'h84', 86: 'h86', 90: 'h80', 91: 'h91', 100: 'h80' }[S.level];
+      return (news ? t(news) + ' ' : t('h76') + ' ') + t('goal', { goal: C.target, sec: C.time, limit: C.limit });
+    }
+    if (buffalo()) return t('buffalo', { n: buffalo().hp });
+    if (S.got >= C.target && S.animals.length) return t('clearRest');
+    if (S.animals.length) return t('h77');
+    if (S.plots.some(p => p.bug)) return t('h84');
+    if (S.plots.some(p => p.st && p.gold)) return t('gold');
+    return t('h76');
+  }
+
+  function render() {
+    if (!T) return;
+    build();
+    $('got').textContent = S.got; $('goal').textContent = C.target;
+    $('time').textContent = Math.ceil(S.time);
+    $('dead').textContent = S.dead; $('limit').textContent = C.limit;
+    $('coins').textContent = S.coins;
+    $('tries').textContent = 2 - S.tries;
+    const notes = [];
+    if (S.sunFor > 0) notes.push(t('sun'));
+    if (C.storm && S.started && S.stormIn <= 7) notes.push(t('storm', { n: Math.ceil(S.stormIn) }));
+    if (C.boss && S.bossDone) notes.push(t('bossDone'));
+    else if (C.boss) notes.push('🐃 ❤️ ' + (buffalo() ? buffalo().hp : C.boss.hp));
+    $('events').textContent = notes.join('   ');
+    $('field').className = C.storm && S.started && S.stormIn <= 7 ? 'storm' : S.sunFor > 0 ? 'sun' : '';
+    S.plots.forEach((p, i) => {
+      const el = $('field').children[i];
+      el.className = 'plot' + (p.st && p.gold ? ' golden' : '') + (p.st === 2 ? ' ripe' : p.st === 1 ? (p.w > 0 ? ' wet' : ' dry') : '');
+      let html = p.item ? tools[p.item].icon : p.st === 2 ? '🌾' : p.st === 1 ? (p.g < GROW / 2 ? '🌱' : '🌿') : '';
+      if (p.st === 1) html += '<u class="grow" style="width:' + 84 * p.g / GROW + '%"></u><u style="width:' + 84 * p.w / C.water + '%"></u>';
+      if (p.st === 1 && p.w <= 0) html += '<b>💧</b>';
+      if (p.st && p.gold) html += '<strong>✨</strong>';
+      if (p.item === 'scare') html += '<i>' + p.uses + '/' + SCARES + '</i>';
+      if (S.bomb && S.bomb.i === i) html += '<span class="boom">💣</span>';
+      if (p.bug) html += '<b class="bug">🐛</b>';
+      if (el.dataset.html !== html) el.innerHTML = el.dataset.html = html;
+    });
+    drawAnimals();
+    drawDog();
+    Object.keys(tools).forEach(k => {
+      const el = $('tool-' + k), it = tools[k];
+      el.hidden = S.level < it.from;
+      el.className = 'tool' + (S.tool === k ? ' on' : '') + (ready(k) ? '' : ' off');
+      const note = k === 'dog' && S.dog > 0 ? '⏳' + Math.ceil(S.dog) : k === 'cut' ? '🪙' + HARVEST : !it.cost ? '🆓' : k === 'bomb' && S.bombWait > 0 ? '⏳' + Math.ceil(S.bombWait) : '🪙' + it.cost;
+      el.innerHTML = '<b>' + it.icon + '</b><small>' + note + '</small>';
+      el.setAttribute('aria-label', t(k));
+    });
+    const all = P.scores[LAST] !== undefined;   // every level is listed only after the last one
+    document.querySelector('th[data-t="level"]').hidden = !all;
+    $('rows').innerHTML = Array.from({ length: LAST - FIRST + 1 }, (_, i) => FIRST + i)
+      .filter(n => all || n === S.level)
+      .map(n => '<tr>' + (all ? '<td>' + n + '</td>' : '') + '<td>' + config(n).target + ' 🌾</td><td>' + (P.scores[n] ?? '-') + ' ' + '⭐'.repeat((P.stars || {})[n] || 0) + '</td></tr>').join('');
+    $('banner').hidden = !(S.won || S.lost);
+    $('banner').textContent = S.lost ? '💀 ' + t('gameover') : '🏆 ' + t('win') + ' ' + '⭐'.repeat(S.stars);
+    $('banner').style.background = S.lost ? '#c62828' : '#2e7d32';
+    $('msg').textContent = hint();
+    $('go').textContent = waiting() ? t('back30') : t(S.lost ? 'retry' : S.paused ? 'resume' : 'pause');
+    $('go').hidden = S.won;
+    $('pick').value = S.level;
+    Array.from($('pick').children).forEach(o => { o.disabled = Number(o.value) > P.reached; });
+  }
+
+  function drawAnimals() {
+    const zoo = $('zoo'), first = $('field').children[0], step = first.offsetWidth + 5;
+    Array.from(zoo.children).forEach(el => { if (el.dataset.id !== 'dog' && !S.animals.some(a => String(a.id) === el.dataset.id)) el.remove(); });
+    S.animals.forEach(a => {
+      let el = animalEl(a);
+      const crow = a.type === 'crow';
+      if (!el) {
+        el = document.createElement('div');
+        el.dataset.id = a.id;
+        el.innerHTML = '<span>' + (crow ? '🐦' : '🐃') + '</span>' + (crow ? '' : '<small></small>');
+        zoo.appendChild(el);
+      }
+      el.className = 'animal ' + a.type + (a.eating ? ' eating' : '');
+      if (!crow) el.lastChild.textContent = '❤️' + a.hp;
+      el.style.left = $('field').offsetLeft + first.offsetLeft + first.offsetWidth / 2 + a.x * step + 'px';
+      el.style.top = first.offsetTop + first.offsetHeight / 2 + a.row * (first.offsetHeight + 5) + 'px';
+    });
+  }
+
+  function drawDog() {
+    let el = $('zoo').querySelector('[data-id="dog"]');
+    if (!(S.dog > 0)) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.dataset.id = 'dog'; el.className = 'animal dog'; el.innerHTML = '<span>🐕</span>';
+      $('zoo').appendChild(el);
+    }
+    const first = $('field').children[0], at = S.dogAt || { row: C.rows - 1, x: C.cols - 1 };
+    el.style.left = $('field').offsetLeft + first.offsetLeft + first.offsetWidth / 2 + Math.max(0, at.x) * (first.offsetWidth + 5) + 'px';
+    el.style.top = first.offsetTop + first.offsetHeight / 2 + at.row * (first.offsetHeight + 5) + 'px';
+  }
+
+  function chooseScreen() {
+    if (running()) S.paused = true;
+    T = null;
+    $('game').hidden = true;
+    $('langScreen').hidden = false;
+  }
+  async function setLanguage(name) {
+    try {
+      const response = await fetch('rice-' + name + '.json');
+      if (!response.ok) throw new Error(response.status);
+      T = await response.json();
+    } catch (e) { chooseScreen(); return; }
+    try { localStorage.setItem('gameLanguage', name); } catch (e) {}
+    document.documentElement.lang = { tamil: 'ta', hindi: 'hi', english: 'en' }[name];
+    document.title = t('title');
+    document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+    $('changeLang').textContent = '🌐 ' + t('language');
+    $('langScreen').hidden = true;
+    $('game').hidden = false;
+    render();
+  }
+  document.querySelectorAll('[data-lang]').forEach(b => { b.onclick = () => setLanguage(b.dataset.lang); });
+  $('changeLang').onclick = chooseScreen;
+
+  $('go').onclick = () => {
+    if (waiting()) { location.href = 'index.html'; return; }
+    if (S.lost) use(fresh(S.level));
+    else S.paused = !S.paused;
+    save(); render();
+  };
+  // giving up a round that has started costs a try
+  const giveUp = () => { if (S.started && !S.won && !S.lost) lose('gaveUp'); };
+  $('restart').onclick = () => {
+    if (S.lost || !S.started) return;
+    giveUp(); save(); render();
+  };
+  for (let n = 31; n <= LAST; n++) {
+    const o = document.createElement('option');
+    o.value = o.textContent = n;
+    $('pick').appendChild(o);
+  }
+  $('pick').onchange = () => {
+    const n = Number($('pick').value);
+    if (n <= P.reached && n !== S.level) {
+      giveUp();
+      if (n < FIRST) {   // the other levels are on their own pages
+        save();
+        try { localStorage.setItem('farmPick', n); } catch (e) {}
+        location.href = n === 43 || n === 44 ? 'games.html' : 'farm.html';
+        return;
+      }
+      use(fresh(n));
+    }
+    save(); render();
+  };
+
+  // open the round that was left, or the level picked on the sea page
+  (function () {
+    let kept = null, pick = 0;
+    try {
+      kept = JSON.parse(localStorage.getItem('paddyRound2'));
+      pick = Number(localStorage.getItem('farmPick'));
+      localStorage.removeItem('farmPick');
+    } catch (e) {}
+    const open = n => n >= FIRST && n <= Math.min(LAST, P.reached);
+    if (P.reached < FIRST) { location.replace('index.html'); return; }
+    if (kept && !open(kept.level)) kept = null;
+    const unfinished = kept && kept.started && !kept.won && !kept.lost;
+    if (kept && (!open(pick) || pick === kept.level) && !kept.won) { use(kept); if (unfinished) S.paused = true; }
+    else {
+      if (unfinished && open(pick)) { use(kept); giveUp(); }   // leaving a round costs a try
+      use(fresh(open(pick) ? pick : Math.min(LAST, P.reached)));
+    }
+    save();
+    let saved = null;
+    try { saved = localStorage.getItem('gameLanguage'); } catch (e) {}
+    if (saved) setLanguage(saved); else chooseScreen();
+  })();
+
+  setInterval(() => {
+    if (!T || document.hidden) return;
+    if (running()) { tick(0.25); save(); render(); }
+    else if (waiting()) render();
+  }, 250);
+</script>
+</body>
+</html>
