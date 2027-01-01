@@ -46,5 +46,10 @@
   "gold": "✨ Golden paddy! It sells for 15, but spoils sooner.",
   "saveGoal": "The field is sown. Protect it, cut {n} ripe paddy within {sec} sec.",
   "saveHint": "Water and protect the crop. Cut it with the knife when it ripens.",
-  "fewCrops": "Too few plants are left."
+  "fewCrops": "Too few plants are left.",
+  "trap": "Trap",
+  "line": "Line bomb",
+  "mixGoal": "All animals come together ({n})! Cut {goal} paddy in {sec} seconds. Lose {limit} plants and the game ends.",
+  "mixHint": "Bomb the animal on its cell. A line bomb clears the line, a trap catches 3. Birds fly over traps.",
+  "clearAll": "Paddy target done! Now stop the animals that are left to win."
 }
