@@ -15,11 +15,32 @@
   table{margin:0 auto 12px;border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 10px}tr.now{background:#ffeaa7}
   button.small{font-size:14px;padding:6px 12px}#map button{font-size:14px;padding:8px 10px;margin:3px}
   #pin{position:absolute;top:-12px;left:50%;margin-left:-12px;border:12px solid transparent;border-top:24px solid #222;z-index:1}
-  #water{position:relative;overflow:hidden;min-height:65vh;max-width:380px;margin:8px auto;border-radius:18px;background:linear-gradient(#7fd3f7,#1565a8 80%,#c9a66b)}
-  #water i{position:absolute;left:0;font-style:normal;font-size:30px;pointer-events:none;animation:swim 13s linear infinite}
+  #water{position:relative;overflow:hidden;max-width:380px;margin:8px auto;border-radius:18px}
+  #water i.swim{position:absolute;left:0;font-style:normal;font-size:30px;pointer-events:none;animation:swim 13s linear infinite}
   @keyframes swim{from{transform:translateX(400px)}to{transform:translateX(-60px)}}
-  #map{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:18px}
-  #map button{aspect-ratio:1;padding:0;border-radius:50%!important;font-size:18px;font-weight:bold;line-height:1.1}
+  #map{position:relative}
+  .zone{position:relative;overflow:hidden}
+  .zone.sea{background:linear-gradient(#7fd3f7,#1565a8)}
+  .zone.forest{background:linear-gradient(#2e6b30,#123d1b)}
+  .zone.village{background:linear-gradient(#bfe6ff,#9ccc65 140px,#7cb342)}
+  .zone svg{position:absolute;inset:0;width:100%;height:100%}
+  .zone path{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round}
+  .zone .edge{stroke:#0003;stroke-width:30px}.zone .way{stroke-width:22px}.zone .dash{stroke-width:3px;stroke-dasharray:2 14}
+  .sea .way{stroke:#e8d29b}.sea .dash{stroke:#8d6e3f}
+  .forest .way{stroke:#8d5a32}.forest .dash{stroke:#ffe0a3}
+  .village .way{stroke:#d9a760}.village .dash{stroke:#fff}
+  .zone h3{position:absolute;top:8px;right:8px;margin:0;padding:4px 12px;border-radius:99px;background:#fffd;color:#1b3a1f;font-size:14px}
+  .zone .decor{position:absolute;font-style:normal;font-size:24px;opacity:.85;pointer-events:none}
+  #map .zone button{position:absolute;z-index:1;width:60px;height:60px;margin:-30px 0 0 -30px;padding:0;border-radius:50%!important;font-size:18px;font-weight:bold;line-height:1.1}
+  #sea #map button.gate{display:block;width:100%;margin:0;padding:12px;border:0;border-radius:0!important;box-shadow:none;color:#fff;font-size:17px;font-weight:bold}
+  #map .gate span,#map .gate b{display:block}#map .gate span{font-size:30px}
+  #sea #map .gate.forest{background:linear-gradient(#4e342e,#2e6b30)}
+  #sea #map .gate.village{background:linear-gradient(#123d1b,#8d6e3f 55%,#bfe6ff);text-shadow:0 1px 4px #000}
+  #enter{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#123d1b;color:#fff;font-size:24px;animation:walkIn 1.3s ease-out both}
+  #enter.village{background:#558b2f}
+  #enter span{font-size:70px;animation:closer 1.4s ease-in both}
+  @keyframes walkIn{from{clip-path:circle(0% at 50% 60%)}60%,to{clip-path:circle(120% at 50% 60%)}}
+  @keyframes closer{from{transform:scale(.3)}to{transform:scale(1.5)}}
   #map button.now{background:#ffd54f!important;animation:breatheNow 1s ease-in-out infinite alternate}
   #map button.locked{opacity:.45;filter:grayscale(1)}
   #map button small{display:block;font-size:10px}
@@ -31,7 +52,7 @@
   #seaMsg{margin:0 0 10px;padding:10px 14px;border-radius:14px;background:#fff;border-left:5px solid #ffb300;text-align:left;line-height:1.5;box-shadow:0 4px 14px #0b6e9918}
   #seaMsg:empty{display:none}
   #sea #water{margin:0 auto;border:4px solid #fff;box-shadow:0 10px 28px #0b6e9944}
-  #sea #map button{border:3px solid #fff;box-shadow:0 5px 10px #0004}
+  #sea #map .zone button{border:3px solid #fff;box-shadow:0 5px 10px #0006}
   #sea #seaAgain{margin-top:14px;width:100%;max-width:320px;border:0;border-radius:99px;background:linear-gradient(135deg,#1b9fd1,#0b6e99);color:#fff;font-weight:bold;box-shadow:0 4px 0 #07506f}
   /* game screen layout */
   #gameRoot{max-width:440px;margin:0 auto}
@@ -84,7 +105,7 @@
   <p><button id="seaLang" class="small">🌐</button></p>
   <h2 data-t="seaTitle"></h2>
   <p id="seaMsg" aria-live="polite"></p>
-  <div id="water"><i style="top:8%">🐟</i><i style="top:38%;animation-delay:-4s">🐠</i><i style="top:68%;animation-delay:-8s">🐡</i><div id="map"></div></div>
+  <div id="water"><div id="map"></div></div>
 </div>
 <div id="winBanner" role="status" hidden></div>
 <div id="gameRoot" hidden>
@@ -150,7 +171,7 @@
 
 <section id="doneView" hidden>
   <h3 data-t="allDone"></h3>
-  <p><a href="farm.html"><button data-t="continue31"></button></a></p>
+  <p><button id="toForest" data-t="continue31"></button></p>
   
 </section>
 
@@ -393,7 +414,7 @@
     const p = farmProgress();
     return n > 50 && n === p.lockLevel ? Math.max(0, Math.ceil(((p.lockUntil || 0) - Date.now()) / 60000)) : 0;
   }
-  function openLevel(n) {
+  function openLevel(n, walk) {
     const real = (S.hold || S).stage;
     const current = real <= 30 ? real : farmProgress().reached || 31;
     const free = (n < current || freeLevel(n)) && n !== current;   // every passed level opens again
@@ -403,7 +424,9 @@
     if (waiting(n) && !canBuyLife(farmProgress())) { $('seaMsg').textContent = tr('lockedWait', { l: n, n: waiting(n) }) + ' ' + lifeText(farmProgress()); return; }
     if (n >= 31) {
       try { localStorage.setItem('farmPick', n); } catch (e) {}
-      location.href = n === 43 || n === 44 ? 'games.html' : n >= 76 ? 'rice.html' : 'farm.html';
+      const page = n === 43 || n === 44 ? 'games.html' : n >= 76 ? 'rice.html' : 'farm.html';
+      if (walk) enter(ZONES[n >= 76 ? 2 : 1], page);
+      else location.href = page;
       return;
     }
     let message = '';
@@ -424,23 +447,108 @@
     if (S.playing && !S.paused) $('pauseFish').onclick();
     showSea();
   }
+  // one road: the sea, then the forest behind its gate, then the paddy village
+  const ZONES = [
+    { id: 'sea', from: 1, to: 30, name: 'zoneSea', decor: ['🐚', '🦀', '🐙', '⛵'] },
+    { id: 'forest', from: 31, to: 75, name: 'zoneForest', gate: 'gateForest', icons: '🌳🌲🌳', decor: ['🌳', '🌲', '🦋', '🍄', '🐒', '🥭'] },
+    { id: 'village', from: 76, to: 125, name: 'zoneVillage', gate: 'gateVillage', icons: '🌾🛖🌾', decor: ['🌾', '🛖', '🌴', '🐄', '🌻', '🐓'] }
+  ];
+  const STEP = 92;
+  // a winding line through the levels of one place, coming in from the gate and going on to the next
+  function roadPath(pts, fromGate, toGate, height) {
+    let d = fromGate ? 'M50 0 C50 34 ' + pts[0].x + ' ' + (pts[0].y - 44) + ' ' + pts[0].x + ' ' + pts[0].y : 'M' + pts[0].x + ' ' + pts[0].y;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      if (a.x === b.x) {
+        const out = a.x + (a.x > 50 ? 12 : -12);
+        d += ' C' + out + ' ' + (a.y + 30) + ' ' + out + ' ' + (b.y - 30) + ' ' + b.x + ' ' + b.y;
+      } else {
+        const mid = (a.x + b.x) / 2;
+        d += ' C' + mid + ' ' + a.y + ' ' + mid + ' ' + b.y + ' ' + b.x + ' ' + b.y;
+      }
+    }
+    const end = pts[pts.length - 1];
+    if (toGate) d += ' C' + end.x + ' ' + (end.y + 50) + ' 50 ' + (height - 40) + ' 50 ' + height;
+    return d;
+  }
+  function enter(zone, page) {
+    const cover = document.createElement('div');
+    cover.id = 'enter';
+    cover.className = zone.id;
+    cover.innerHTML = '<span>' + zone.icons + '</span><b></b>';
+    cover.querySelector('b').textContent = tr(zone.gate);
+    document.body.appendChild(cover);
+    setTimeout(() => { location.href = page; }, 1400);
+  }
+  addEventListener('pageshow', () => { const cover = $('enter'); if (cover) cover.remove(); });
   function buildMap() {
     reached = Math.max(reached, (S.hold || S).stage);
     if (reached >= 31) reached = Math.max(31, farmProgress().max || farmProgress().reached || 31);
     try { localStorage.setItem('tapSpinReached', reached); } catch (e) {}
     const current = (S.hold || S).stage <= 30 ? (S.hold || S).stage : (farmProgress().reached || 31);
     $('map').innerHTML = '';
-    for (let n = 1; n <= reached; n++) {
-      const b = document.createElement('button');
-      const passed = n < current || freeLevel(n);
-      const shut = waiting(n) > 0;
-      b.className = shut ? 'locked' : n === current ? 'now' : passed ? 'passed' : 'locked';
-      b.innerHTML = n + '<small>' + (shut ? '⏳' : n === current ? '▶' : passed ? (n <= 30 ? stars(n - 1) : '⭐'.repeat((farmProgress().stars || {})[n] || 0)) || '✔' : '🔒') + '</small>';
-      b.onclick = () => openLevel(n);
-      $('map').appendChild(b);
-    }
+    ZONES.forEach((zone, z) => {
+      if (reached < zone.from) return;
+      if (zone.gate) {   // the way in
+        const gate = document.createElement('button');
+        gate.className = 'gate ' + zone.id;
+        gate.innerHTML = '<span>' + zone.icons + '</span><b></b>';
+        gate.querySelector('b').textContent = tr(zone.gate) + ' ➜';
+        gate.onclick = () => openLevel(current >= zone.from && current <= zone.to ? current : zone.from, true);
+        $('map').appendChild(gate);
+      }
+      const last = Math.min(reached, zone.to), count = last - zone.from + 1;
+      const onward = !!ZONES[z + 1] && reached >= ZONES[z + 1].from;
+      const pts = Array.from({ length: count }, (_, i) => {
+        const row = Math.floor(i / 4), col = row % 2 ? 3 - i % 4 : i % 4;
+        return { x: 13 + col * 74 / 3, y: 72 + row * STEP + (i % 2 ? 12 : -8) };
+      });
+      const rows = Math.ceil(count / 4), height = 72 + (rows - 1) * STEP + (onward ? 100 : 56);
+      const box = document.createElement('div');
+      box.className = 'zone ' + zone.id;
+      box.style.height = height + 'px';
+      const d = roadPath(pts, z > 0, onward, height);
+      box.innerHTML = '<svg viewBox="0 0 100 ' + height + '" preserveAspectRatio="none" aria-hidden="true"><path class="edge" d="' + d + '"/><path class="way" d="' + d + '"/><path class="dash" d="' + d + '"/></svg><h3></h3>';
+      box.querySelector('h3').textContent = tr(zone.name);
+      // a few things beside the road
+      for (let r = 0; r < rows; r++) {
+        const thing = document.createElement('i');
+        thing.className = 'decor';
+        thing.textContent = zone.decor[r % zone.decor.length];
+        thing.style.top = 72 + r * STEP + 36 + 'px';
+        thing.style[r % 2 ? 'right' : 'left'] = 18 + (r * 37) % 55 + '%';
+        box.appendChild(thing);
+      }
+      if (zone.id === 'sea') ['🐟', '🐠', '🐡'].forEach((fish, i) => {
+        const swimmer = document.createElement('i');
+        swimmer.className = 'swim';
+        swimmer.textContent = fish;
+        swimmer.style.top = Math.min(height - 40, 30 + i * height / 3) + 'px';
+        swimmer.style.animationDelay = -4 * i + 's';
+        box.appendChild(swimmer);
+      });
+      for (let n = zone.from; n <= last; n++) {
+        const p = pts[n - zone.from];
+        const b = document.createElement('button');
+        const passed = n < current || freeLevel(n);
+        const shut = waiting(n) > 0;
+        b.className = shut ? 'locked' : n === current ? 'now' : passed ? 'passed' : 'locked';
+        b.innerHTML = n + '<small>' + (shut ? '⏳' : n === current ? '▶' : passed ? (n <= 30 ? stars(n - 1) : '⭐'.repeat((farmProgress().stars || {})[n] || 0)) || '✔' : '🔒') + '</small>';
+        b.style.left = p.x + '%';
+        b.style.top = p.y + 'px';
+        b.onclick = () => openLevel(n, n === 31 || n === 76);
+        box.appendChild(b);
+      }
+      $('map').appendChild(box);
+    });
+    // a long road: bring the level to play into view
+    requestAnimationFrame(() => {
+      const now = document.querySelector('#map button.now');
+      if (now && now.getBoundingClientRect().bottom > innerHeight) now.scrollIntoView({ block: 'center' });
+    });
   }
   $('back').onclick = () => { endPractice(); showSea(); };
+  $('toForest').onclick = () => showSea();
 
   function table() {
     document.querySelector('#gameRoot th[data-t="level"]').hidden = S.stage <= 30;
