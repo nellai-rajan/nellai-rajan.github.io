@@ -177,6 +177,7 @@
     $('count').textContent = S.count;
     $('goal').textContent = L.target;
     $('pick').value = LEVEL;
+    document.querySelector('#bar a').textContent = zoneName(LEVEL);
     $('tries').textContent = S.over === 'out' ? 0 : 2 - tries();
     $('banner').hidden = !S.over;
     $('banner').textContent = S.over === 'win' ? '🏆 ' + t('win') : '💀 ' + t('gameover');

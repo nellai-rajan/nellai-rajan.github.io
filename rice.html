@@ -569,7 +569,8 @@
     $('banner').textContent = S.lost ? '💀 ' + t('gameover') : '🏆 ' + t('win') + ' ' + '⭐'.repeat(S.stars);
     $('banner').style.background = S.lost ? '#c62828' : '#2e7d32';
     $('msg').textContent = hint();
-    $('go').textContent = waiting() ? t('back30') : t(S.lost ? 'retry' : S.paused ? 'resume' : 'pause');
+    document.querySelector('#bar a').textContent = zoneName(S.level);
+    $('go').textContent = waiting() ? zoneName(S.level) : t(S.lost ? 'retry' : S.paused ? 'resume' : 'pause');
     $('go').hidden = S.won;
     const shut = waiting();
     $('life').hidden = !shut;

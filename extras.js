@@ -4,13 +4,13 @@
   const PRICE = 50;   // one extra life
   const SITE = 'https://nellai-rajan.github.io/';
   const WORDS = {
-    english: { lives: 'Life', book: '📖 Animal book', install: '📲 Add to home screen', gift: '🎁 Daily gift', claim: 'Take {n} coins', tomorrow: 'Come back tomorrow for {n} coins',
+    english: { lang: 'Language', lives: 'Life', book: '📖 Animal book', install: '📲 Add to home screen', gift: '🎁 Daily gift', claim: 'Take {n} coins', tomorrow: 'Come back tomorrow for {n} coins',
       saved: 'Saved: 🪙{n}. 🪙50 = 1 extra life when both tries are used.', back: '❤️ Back to level {l} · 🪙50 (you have {n})', life: '❤️ 1 extra life · 🪙50 (you have {n})', share: '📤 Share on WhatsApp',
       brag: 'Hi! 😊 I am playing a super farming game and I have reached level {n}. You try it too!', invite: 'Hi! 😊 I am playing a super farming game. You try it too!' },
-    tamil: { lives: 'உயிர்', book: '📖 விலங்கு புத்தகம்', install: '📲 முகப்புத் திரையில் சேர்', gift: '🎁 தினப் பரிசு', claim: '{n} காசு எடு', tomorrow: 'நாளை வாருங்கள், {n} காசு கிடைக்கும்',
+    tamil: { lang: 'மொழி', lives: 'உயிர்', book: '📖 விலங்கு புத்தகம்', install: '📲 முகப்புத் திரையில் சேர்', gift: '🎁 தினப் பரிசு', claim: '{n} காசு எடு', tomorrow: 'நாளை வாருங்கள், {n} காசு கிடைக்கும்',
       saved: 'சேமிப்பு: 🪙{n}. 2 வாய்ப்பும் முடிந்தால், 🪙50 = 1 கூடுதல் வாய்ப்பு.', back: '❤️ லெவல் {l}-க்குத் திரும்பு · 🪙50 (உங்களிடம் {n})', life: '❤️ 1 கூடுதல் வாய்ப்பு · 🪙50 (உங்களிடம் {n})', share: '📤 WhatsApp-ல் பகிர்',
       brag: 'ஹாய்! 😊 ஒரு சூப்பர் விவசாய கேம் விளையாடுறேன், லெவல் {n} வந்துட்டேன். நீயும் ட்ரை பண்ணு!', invite: 'ஹாய்! 😊 ஒரு சூப்பர் விவசாய கேம் விளையாடுறேன். நீயும் ட்ரை பண்ணு!' },
-    hindi: { lives: 'लाइफ़', book: '📖 जानवरों की किताब', install: '📲 होम स्क्रीन पर जोड़ें', gift: '🎁 रोज़ का तोहफ़ा', claim: '{n} सिक्के लें', tomorrow: 'कल आइए, {n} सिक्के मिलेंगे',
+    hindi: { lang: 'भाषा', lives: 'लाइफ़', book: '📖 जानवरों की किताब', install: '📲 होम स्क्रीन पर जोड़ें', gift: '🎁 रोज़ का तोहफ़ा', claim: '{n} सिक्के लें', tomorrow: 'कल आइए, {n} सिक्के मिलेंगे',
       saved: 'जमा: 🪙{n}. दोनों मौके खत्म हों तो 🪙50 = 1 और मौका।', back: '❤️ लेवल {l} पर लौटें · 🪙50 (आपके पास {n})', life: '❤️ 1 और मौका · 🪙50 (आपके पास {n})', share: '📤 WhatsApp पर भेजें',
       brag: 'हाय! 😊 मैं एक मज़ेदार खेती वाला गेम खेल रहा हूँ, लेवल {n} तक पहुँच गया। तुम भी ट्राई करो!', invite: 'हाय! 😊 मैं एक मज़ेदार खेती वाला गेम खेल रहा हूँ। तुम भी ट्राई करो!' }
   };
@@ -99,21 +99,49 @@
   // the game can be put on the home screen like an app, and then opens without the internet too
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+  // inside a level the back button is named after the place, and the language is chosen on the home page only
+  const PLACES = { english: ['🌳 Forest', '🌾 Paddy'], tamil: ['🌳 காடு', '🌾 வயல்'], hindi: ['🌳 जंगल', '🌾 खेत'] };
+  window.zoneName = level => (PLACES[get('gameLanguage')] || PLACES.tamil)[level >= 76 ? 1 : 0];
+  const inside = document.createElement('style');
+  inside.textContent = '#bar>#changeLang{visibility:hidden}#bar span>#changeLang{display:none}';
+  document.head.appendChild(inside);
+
   const sea = document.getElementById('sea');
   if (!sea) return;   // the rest is for the home page
   const box = document.createElement('div');
   box.id = 'extras';
-  box.innerHTML = '<p id="giftLine"></p><button id="giftBtn" type="button"></button><p id="giftSaved"></p><button id="backBtn" type="button"></button><a id="shareBtn" target="_blank" rel="noopener"></a><button id="installBtn" type="button" hidden></button><a id="bookBtn" href="book.html"></a>';
+  box.innerHTML = '<p id="giftLine"></p><button id="giftBtn" type="button"></button><p id="giftSaved"></p><button id="backBtn" type="button"></button><button id="installBtn" type="button" hidden></button>';
   const style = document.createElement('style');
-  style.textContent = '#extras{max-width:340px;margin:12px auto;padding:10px;border-radius:16px;background:#fff;box-shadow:0 6px 18px #0b6e9933;text-align:center}'
-    + '#extras p{margin:2px 0 6px;font-size:14px;color:#222}'
-    + '#sea #giftBtn{margin:0 0 6px;padding:10px 24px;font-size:17px;font-weight:bold;border:0;border-radius:99px;background:linear-gradient(135deg,#ff9800,#e65100);color:#fff}'
-    + '#sea #backBtn{display:block;width:100%;margin:0 0 8px;padding:10px;font-size:15px;font-weight:bold;border:0;border-radius:99px;background:#c62828;color:#fff}#sea #backBtn[hidden]{display:none}#sea #backBtn:disabled{opacity:.5}'
-    + '#sea #installBtn{display:block;width:100%;margin:8px 0 0;padding:10px;font-size:15px;font-weight:bold;border:0;border-radius:99px;background:#1565a8;color:#fff}#sea #installBtn[hidden]{display:none}'
-    + '#bookBtn{display:block;margin:8px 0 0;font-size:15px;font-weight:bold;color:#1565a8}'
-    + '#shareBtn{display:inline-block;padding:10px 22px;border-radius:99px;background:#1f9e4d;color:#fff;font-weight:bold;text-decoration:none}';
+  // one column: the language button, the gift box and the road share the same edges,
+  // and every button in the box has the same width and height
+  style.textContent = 'body #sea{max-width:380px}#sea>h2{margin:4px 0 10px}#sea>p[hidden]{display:none}'
+    + '#seaBar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}'
+    + '#sea #seaBar>*{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;width:100%;height:auto;min-height:68px;margin:0;padding:8px 4px;border:1px solid #cfe3ee;border-radius:16px;background:#fff;color:#0b6e99;font:600 12.5px/1.25 system-ui,sans-serif;text-align:center;text-decoration:none;box-shadow:0 2px 8px #0b6e9922}'
+    + '#sea #seaBar #shareBtn{color:#137a3a}#seaBar svg{width:24px;height:24px}'
+    + '#sea #seaBar>*:active{transform:scale(.96)}'
+    + '#sea #water{box-sizing:border-box;width:100%}#sea #seaAgain{max-width:none;box-sizing:border-box}'
+    + '#extras{display:flex;flex-direction:column;gap:10px;box-sizing:border-box;width:100%;margin:10px 0 14px;padding:14px;border-radius:18px;background:#fff;box-shadow:0 6px 18px #0b6e9933;text-align:center}'
+    + '#extras p:empty{display:none}#extras p{margin:0;font-size:14px;line-height:1.4;color:#222}#extras #giftLine{font-size:16px;font-weight:bold}'
+    + '#sea #extras button,#sea #extras a{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;height:auto;min-height:50px;margin:0;padding:8px 12px;border:2px solid transparent;border-radius:99px;font:bold 16px/1.25 system-ui,sans-serif;text-decoration:none;color:#fff;box-shadow:0 3px 8px #0003}'
+    + '#sea #extras [hidden]{display:none}#sea #extras button:disabled{opacity:.5}'
+    + '#sea #extras #giftBtn{background:linear-gradient(135deg,#ff9800,#e65100)}'
+    + '#sea #extras #backBtn{background:#c62828}'
+    + '#sea #extras #installBtn{background:#1565a8}';
   document.head.appendChild(style);
   sea.insertBefore(box, document.getElementById('water'));
+  // under the title, one line of three: the animal book, WhatsApp and the language
+  const ICONS = {
+    book: '<path d="M12 6C10 4.5 7 4 3 4.5V18c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V4.5C17 4 14 4.5 12 6zM12 6v13.5"/>',
+    share: '<path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'
+  };
+  const icon = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg><span></span>';
+  const bar = document.createElement('nav'), oldLang = document.getElementById('seaLang');
+  bar.id = 'seaBar';
+  bar.innerHTML = '<a id="bookBtn" href="book.html">' + icon('book') + '</a><a id="shareBtn" target="_blank" rel="noopener">' + icon('share') + '</a><button id="langBtn" type="button">' + icon('globe') + '</button>';
+  sea.insertBefore(bar, box);
+  oldLang.parentNode.hidden = true;   // the home page still fills it in; the new button presses it
+  bar.querySelector('#langBtn').onclick = () => oldLang.click();
   const $ = id => document.getElementById(id);
 
   function show() {
@@ -128,8 +156,10 @@
     const passed = (Number(get('tapSpinReached')) || 1) - 1;
     const text = (passed > 0 ? say('brag', passed) : say('invite')) + '\n' + SITE;
     $('shareBtn').href = 'https://wa.me/?text=' + encodeURIComponent(text);
-    $('shareBtn').textContent = say('share');
-    $('bookBtn').textContent = say('book');
+    $('shareBtn').querySelector('span').textContent = 'WhatsApp';
+    $('shareBtn').setAttribute('aria-label', say('share'));
+    $('bookBtn').querySelector('span').textContent = say('book').replace('📖 ', '');
+    $('langBtn').querySelector('span').textContent = say('lang');
     $('installBtn').textContent = say('install');
   }
   $('giftBtn').onclick = () => {

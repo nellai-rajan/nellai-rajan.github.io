@@ -670,7 +670,8 @@
     $('banner').hidden = !(S.won || S.lost);
     $('banner').textContent = S.lost ? '💀 ' + t('gameover') : '🏆 ' + t('win') + ' ' + '⭐'.repeat(S.stars || 0);
     $('banner').style.background = S.lost ? '#c62828' : '#2e7d32';
-    $('retry').textContent = wait ? t('back30') : t(S.tries >= 2 && S.level <= 50 ? 'from31' : 'retry', { n: setStart(S.level) });
+    document.querySelector('#bar a').textContent = zoneName(S.level);
+    $('retry').textContent = wait ? zoneName(S.level) : t(S.tries >= 2 && S.level <= 50 ? 'from31' : 'retry', { n: setStart(S.level) });
     $('pause').textContent = t(S.paused ? 'resume' : 'pause');
     const left = S.animals.length + S.queue.length;
     const eating = S.animals.find(a => a.eat);
