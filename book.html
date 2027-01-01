@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animal Book - Tap and Spin</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1565a8">
+<link rel="icon" href="icon-192.png">
+<style>
+  body{font-family:system-ui,sans-serif;max-width:420px;margin:0 auto;padding:12px;line-height:1.45;background:#fff;color:#222}
+  h1{font-size:22px;text-align:center;margin:8px 0}
+  .card{display:flex;gap:12px;align-items:center;margin:8px 0;padding:10px 12px;border-radius:14px;background:#fff;box-shadow:0 4px 14px #0002}
+  .card > b{font-size:42px;font-weight:normal;min-width:54px;text-align:center}
+  .card h2{margin:0;font-size:16px}
+  .card p{margin:2px 0 0;font-size:13px}
+  .card.unseen{opacity:.5}
+  .card.red > b{filter:hue-rotate(250deg) saturate(2)}
+  .card.crow > b{filter:brightness(0)}
+  #back,#count{display:block;text-align:center;margin:8px 0}
+</style>
+<link rel="stylesheet" href="anim.css">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2658904906539710"
+     crossorigin="anonymous"></script>
+</head>
+<body class="info">
+<a id="back" href="index.html"></a>
+<h1 id="title"></h1>
+<p id="count"></p>
+<div id="list"></div>
+<p style="font-size:13px;opacity:.7;text-align:center">© 2026 Nellai Rajan. All rights reserved.</p>
+<script>
+  // level = where it first comes; farm = in the mango farm, paddy = in the paddy field
+  const ANIMALS = [
+    { id: 'mouse', icon: '🐭', level: 32, farm: 1, paddy: 1 },
+    { id: 'pig', icon: '🐷', level: 35, farm: 1, paddy: 1 },
+    { id: 'elephant', icon: '🐘', level: 38, farm: 2, paddy: 2 },
+    { id: 'dragon', icon: '🐉', level: 45, farm: 2, paddy: 2 },
+    { id: 'reddragon', icon: '🐲', level: 50, farm: 3, paddy: 3, css: 'red' },
+    { id: 'monkey', icon: '🐒', level: 61, farm: 1, paddy: 1, thief: true },
+    { id: 'gorilla', icon: '🦍', level: 65, farm: 3, paddy: 3, thief: true },
+    { id: 'bird', icon: '🦜', level: 66, farm: 1, paddy: 1, flies: true },
+    { id: 'eagle', icon: '🦅', level: 70, farm: 3, paddy: 3, flies: true },
+    { id: 'wolf', icon: '🐺', level: 75, farm: 3, paddy: 3 },
+    { id: 'crow', icon: '🐦', level: 77, css: 'crow' },
+    { id: 'buff', icon: '🐃', level: 80 }
+  ];
+  const WORDS = {
+    english: { back: '⬅ Back to the game', title: '📖 Animal book', count: 'Met: {n} of {all}', unseen: 'You meet it at level {n}.', names: ['Mouse', 'Pig', 'Elephant', 'Dragon', 'Red dragon', 'Monkey', 'Monkey king', 'Bird', 'Eagle', 'Wolf king', 'Crow', 'Buffalo'],
+      farm: '🥭 Farm: {n} bomb(s)', paddy: '🌾 Paddy (from 126): {n} bomb(s)', trap: 'a trap', farmTrap: 'a trap', noTrap: 'traps do not catch it', line: 'or a line bomb', thief: 'Steals your coins.', flies: 'It flies.',
+      crow: '🌾 1 bomb. The dog chases it. The pumpkin doll turns back 3. A line bomb also works.', buff: '🌾 Bombs on its cell, one for each heart. A line bomb takes one heart. Traps, dog and doll do not stop it.' },
+    tamil: { back: '⬅ விளையாட்டுக்குத் திரும்பு', title: '📖 விலங்கு புத்தகம்', count: 'பார்த்தவை: {all}-இல் {n}', unseen: 'லெவல் {n}-இல் வரும்.', names: ['எலி', 'பன்றி', 'யானை', 'டிராகன்', 'சிவப்பு டிராகன்', 'குரங்கு', 'குரங்கு ராஜா', 'பறவை', 'கழுகு', 'ஓநாய் ராஜா', 'காகம்', 'எருமை'],
+      farm: '🥭 தோட்டம்: {n} பாம்', paddy: '🌾 வயல் (126 முதல்): {n} பாம்', trap: 'கூண்டு', farmTrap: 'பொறி', noTrap: 'கூண்டில் சிக்காது', line: 'அல்லது வரிசை பாம்', thief: 'உங்கள் காசைத் திருடும்.', flies: 'பறக்கும்.',
+      crow: '🌾 1 பாம். நாய் விரட்டும். பூசணி பொம்மை 3 காகங்களைத் திருப்பும். வரிசை பாமும் வேலை செய்யும்.', buff: '🌾 அது உள்ள கட்டத்தில் ஒவ்வொரு ❤️-க்கும் ஒரு பாம். வரிசை பாம் ஒரு ❤️ எடுக்கும். கூண்டு, நாய், பொம்மை தடுக்காது.' },
+    hindi: { back: '⬅ खेल पर लौटें', title: '📖 जानवरों की किताब', count: 'देखे: {all} में से {n}', unseen: 'लेवल {n} पर आएगा।', names: ['चूहा', 'सूअर', 'हाथी', 'ड्रैगन', 'लाल ड्रैगन', 'बंदर', 'बंदरों का राजा', 'पक्षी', 'चील', 'भेड़िया राजा', 'कौआ', 'भैंस'],
+      farm: '🥭 बाग़: {n} बम', paddy: '🌾 खेत (126 से): {n} बम', trap: 'पिंजरा', farmTrap: 'जाल', noTrap: 'पिंजरे में नहीं फँसता', line: 'या लाइन बम', thief: 'आपके सिक्के चुराता है।', flies: 'उड़ता है।',
+      crow: '🌾 1 बम। कुत्ता भगाता है। कद्दू गुड़िया 3 कौए लौटाती है। लाइन बम भी चलता है।', buff: '🌾 उसके खाने पर हर ❤️ के लिए एक बम। लाइन बम एक ❤️ लेता है। पिंजरा, कुत्ता, गुड़िया नहीं रोकते।' }
+  };
+  let lang = 'tamil', met = 1;
+  try {
+    const saved = localStorage.getItem('gameLanguage');
+    if (WORDS[saved]) lang = saved;
+    const P = JSON.parse(localStorage.getItem('farmProgress')) || {};
+    met = Math.max(Number(localStorage.getItem('tapSpinReached')) || 1, P.max || 0, localStorage.getItem('unlock31') === 'yes' ? P.reached || 0 : 0);
+  } catch (e) {}
+  const W = WORDS[lang], $ = id => document.getElementById(id);
+  document.documentElement.lang = { tamil: 'ta', hindi: 'hi', english: 'en' }[lang];
+  document.title = W.title.replace('📖 ', '') + ' - Tap and Spin';
+  $('back').textContent = W.back;
+  $('title').textContent = W.title;
+  $('count').textContent = W.count.replace('{n}', ANIMALS.filter(a => met >= a.level).length).replace('{all}', ANIMALS.length);
+  // what stops a farm animal: its bombs, then a trap (not for flyers), then a line bomb
+  const how = (a, key) => W[key].replace('{n}', a[key]) + ', ' + (a.flies ? '' : (key === 'farm' ? W.farmTrap : W.trap) + ', ') + W.line + (a.flies ? ' — ' + W.noTrap : '') + '.';
+  ANIMALS.forEach((a, i) => {
+    const seen = met >= a.level, card = document.createElement('div');
+    card.className = 'card' + (seen ? ' ' + (a.css || '') : ' unseen');
+    card.innerHTML = '<b></b><div><h2></h2></div>';
+    card.querySelector('b').textContent = seen ? a.icon : '❓';
+    card.querySelector('h2').textContent = seen ? W.names[i] : '???';
+    const lines = !seen ? [W.unseen.replace('{n}', a.level)] : a.farm ? [a.thief ? W.thief : a.flies ? W.flies : '', how(a, 'farm'), met >= 126 ? how(a, 'paddy') : ''] : [W[a.id]];
+    lines.filter(Boolean).forEach(text => { const p = document.createElement('p'); p.textContent = text; card.querySelector('div').appendChild(p); });
+    $('list').appendChild(card);
+  });
+</script>
+</body>
+</html>
