@@ -101,7 +101,7 @@
 <div id="bar"><a href="index.html" data-t="back30"></a><label id="levelBox"><span data-t="level"></span> <select id="pick"></select></label><button id="changeLang">🌐</button></div>
 <p><button id="next" data-t="next" hidden></button></p>
 <p id="hud">🥭 <b id="mangoes">0</b> / <b id="goal">15</b> <span id="kills">&nbsp; 🐾 <b id="stopped">0</b> / <b id="total">0</b></span> &nbsp; 🪙 <b id="coins">0</b> &nbsp; <span data-t="tries"></span>: <b id="tries">3</b></p>
-<table><thead><tr><th data-t="level"></th><th data-t="target"></th><th data-t="score"></th></tr></thead><tbody id="rows"></tbody></table>
+<table><thead><tr><th data-t="level"></th><th data-t="target"></th><th data-t="score"></th><th class="livesHead"></th></tr></thead><tbody id="rows"></tbody></table>
 <div id="lock" hidden></div>
 <div id="spinBox" hidden>
   <div id="wheelBox"><div id="pointer">▼</div><div id="disc"></div></div>
@@ -497,7 +497,10 @@
     S.tries++;
     if (S.tries >= 2 && S.level > 50) { P.tries[S.level] = 0; P.lockLevel = S.level; P.lockUntil = Date.now() + 2 * 60 * 60 * 1000; }
     // the second miss closes the later levels again
-    else if (S.tries >= 2) { P.tries[S.level] = 0; P.reached = setStart(S.level); }
+    else if (S.tries >= 2) {
+      if (setStart(S.level) < S.level) noteFall(S.level);
+      P.tries[S.level] = 0; P.reached = setStart(S.level);
+    }
     else P.tries[S.level] = S.tries;
     saveProgress();
     beep(330, 0.6);
@@ -642,7 +645,7 @@
     document.querySelector('th[data-t="level"]').hidden = P.scores[last] === undefined;
     $('rows').innerHTML = Object.keys(goals).map(Number)
       .filter(n => P.scores[last] !== undefined || n === S.level)   // all rows only after the last level
-      .map(n => '<tr>' + (P.scores[last] !== undefined ? '<td>' + n + '</td>' : '') + '<td>' + goals[n] + ' 🥭' + (animalsIn(n) ? ' + ' + animalsIn(n) + ' 🐾' : '') + '</td><td>' + (P.scores[n] ?? '-') + ' ' + '⭐'.repeat((P.stars || {})[n] || 0) + '</td></tr>').join('');
+      .map(n => '<tr>' + (P.scores[last] !== undefined ? '<td>' + n + '</td>' : '') + '<td>' + goals[n] + ' 🥭' + (animalsIn(n) ? ' + ' + animalsIn(n) + ' 🐾' : '') + '</td><td>' + (P.scores[n] ?? '-') + ' ' + '⭐'.repeat((P.stars || {})[n] || 0) + '</td><td class="lives">' + (n === S.level ? livesText() : '') + '</td></tr>').join('');
     $('lock').hidden = open31;
     $('lock').textContent = t('locked');
     ['tray', 'wrap', 'controls'].forEach(id => { $(id).hidden = !open31; });
@@ -657,8 +660,9 @@
     $('tries').textContent = 2 - S.tries;
     const wait = waiting();
     $('retry').hidden = !(S.lost || wait);
-    $('life').hidden = !wait;
-    if (wait) { $('life').textContent = lifeText(P); $('life').disabled = !canBuyLife(P); }
+    const back = !wait && S.lost && fallen() && fallen().level === S.level;
+    $('life').hidden = !(wait || back);
+    if (wait || back) { $('life').textContent = back ? backText() : lifeText(P); $('life').disabled = !canBuyLife(P); }
     $('banner').hidden = !(S.won || S.lost);
     $('banner').textContent = S.lost ? '💀 ' + t('gameover') : '🏆 ' + t('win') + ' ' + '⭐'.repeat(S.stars || 0);
     $('banner').style.background = S.lost ? '#c62828' : '#2e7d32';
@@ -721,7 +725,8 @@
   // keeps the minutes on a locked level up to date
   setInterval(() => { if (S.level > 50) render(); }, 15000);
   $('life').onclick = () => {
-    if (!waiting() || !buyLife(P)) return;
+    if (!waiting()) { if (useLife()) location.reload(); return; }
+    if (!buyLife(P)) return;
     saveProgress(); S = fresh(S.level, 1); save(); render();
   };
   $('retry').onclick = () => {

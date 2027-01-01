@@ -79,7 +79,7 @@
 <div id="game" hidden>
 <div id="bar"><a href="index.html" data-t="back30"></a><label id="levelBox"><span data-t="level"></span> <select id="pick"></select></label><button id="changeLang">🌐</button></div>
 <p id="hud"><span><span id="crop">🌾</span> <b id="got">0</b>/<b id="goal">8</b></span><span>⏱ <b id="time">0</b></span><span id="lostBox">🥀 <b id="dead">0</b>/<b id="limit">8</b></span><span>🪙 <b id="coins">0</b></span><span><span data-t="tries"></span>: <b id="tries">2</b></span></p>
-<table><thead><tr><th data-t="level"></th><th data-t="target"></th><th data-t="score"></th></tr></thead><tbody id="rows"></tbody></table>
+<table><thead><tr><th data-t="level"></th><th data-t="target"></th><th data-t="score"></th><th class="livesHead"></th></tr></thead><tbody id="rows"></tbody></table>
 <div id="tray"></div>
 <div id="events" aria-live="polite"></div>
 <div id="wrap"><div id="field"></div><div id="zoo"></div></div>
@@ -480,7 +480,7 @@
     document.querySelector('th[data-t="level"]').hidden = !all;
     $('rows').innerHTML = Array.from({ length: LAST - FIRST + 1 }, (_, i) => FIRST + i)
       .filter(n => all || n === S.level)
-      .map(n => '<tr>' + (all ? '<td>' + n + '</td>' : '') + '<td>' + (n > TOP ? keepOf(config(n)) + ' 🌱' : config(n).target + ' 🌾') + '</td><td>' + (P.scores[n] ?? '-') + ' ' + '⭐'.repeat((P.stars || {})[n] || 0) + '</td></tr>').join('');
+      .map(n => '<tr>' + (all ? '<td>' + n + '</td>' : '') + '<td>' + (n > TOP ? keepOf(config(n)) + ' 🌱' : config(n).target + ' 🌾') + '</td><td>' + (P.scores[n] ?? '-') + ' ' + '⭐'.repeat((P.stars || {})[n] || 0) + '</td><td class="lives">' + (n === S.level ? livesText() : '') + '</td></tr>').join('');
     $('banner').hidden = !(S.won || S.lost);
     $('banner').textContent = S.lost ? '💀 ' + t('gameover') : '🏆 ' + t('win') + ' ' + '⭐'.repeat(S.stars);
     $('banner').style.background = S.lost ? '#c62828' : '#2e7d32';

@@ -40,11 +40,12 @@
     <canvas id="pond" width="320" height="400"></canvas>
     <div id="banner" hidden></div>
     <p id="msg" aria-live="polite"></p>
-    <p><button id="start"></button> <button id="pause" hidden></button> <button id="restart" data-t="restart"></button></p>
+    <p><button id="start"></button> <button id="life" hidden></button> <button id="pause" hidden></button> <button id="restart" data-t="restart"></button></p>
   </div>
 </div>
 <p style="font-size:13px;opacity:.7">© 2026 Nellai Rajan. All rights reserved.</p>
 <script src="day.js"></script>
+<script src="extras.js"></script>
 <script>
   const $ = id => document.getElementById(id);
   const SECONDS = 60;
@@ -158,7 +159,7 @@
     // practising a level that is already passed costs nothing
     if (LEVEL < P.reached) { save(); beep(330, 0.6); return; }
     const n = tries() + 1;
-    if (n >= 2) { P.tries[LEVEL] = 0; P.reached = 41; S.over = 'out'; } else P.tries[LEVEL] = n;
+    if (n >= 2) { noteFall(LEVEL); P.tries[LEVEL] = 0; P.reached = 41; S.over = 'out'; } else P.tries[LEVEL] = n;
     saveProgress(); save();
     beep(330, 0.6);
   }
@@ -179,6 +180,9 @@
     $('banner').style.background = S.over === 'win' ? '#2e7d32' : '#c62828';
     $('start').hidden = S.over === 'win' || (S.started && !S.over);
     $('start').textContent = t(S.over === 'out' ? 'back' : S.over === 'lost' ? 'retry' : 'start');
+    const back = S.over === 'out' && fallen() && fallen().level === LEVEL;
+    $('life').hidden = !back;
+    if (back) { $('life').textContent = backText(); $('life').disabled = !canBuyLife(); }
     $('pause').hidden = !S.started || !!S.over;
     $('pause').textContent = t(S.paused ? 'resume' : 'pause');
     $('restart').hidden = !S.started || !!S.over;
@@ -194,6 +198,7 @@
     if (S.over) S = fresh();
     S.started = true; beep(800, 0.1); save(); render();
   };
+  $('life').onclick = () => { if (useLife()) location.reload(); };
   $('pause').onclick = () => { S.paused = !S.paused; save(); render(); };
   // giving up a round costs a try, so the round cannot be restarted for free
   $('restart').onclick = () => { if (S.started && !S.over) { lose(); render(); } };
