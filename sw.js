@@ -1,7 +1,7 @@
 // keeps a copy of the game so it opens without the internet; when online the newest files are always used
 const NAME = 'tapspin-1';
 const FILES = ['./', 'index.html', 'farm.html', 'games.html', 'rice.html', 'book.html', 'how-to-play.html', 'tips.html', 'about.html', 'privacy.html',
-  'anim.css', 'day.js', 'extras.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+  'anim.css', 'day.js', 'extras.js', 'prize.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   ...['', 'farm-', 'games-', 'rice-'].flatMap(p => ['english', 'tamil', 'hindi'].map(l => p + l + '.json'))];
 self.addEventListener('install', e => {
   self.skipWaiting();
