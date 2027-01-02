@@ -316,6 +316,7 @@
   if (P.reached === 125 && P.scores[125] !== undefined) { P.reached = P.max = 126; saveProgress(); }
   if (P.reached === 135 && P.scores[135] !== undefined) { P.reached = P.max = 136; saveProgress(); }
   if (P.reached === 138 && P.scores[138] !== undefined) { P.reached = P.max = 139; saveProgress(); }
+  if (P.reached === 141 && P.scores[141] !== undefined) { P.reached = P.max = 142; saveProgress(); }
   const highest = () => P.reached;
 
   const COLS = 5, ROWS = 5, CELLS = COLS * ROWS;
@@ -739,7 +740,7 @@
   $('retry').onclick = () => {
     if (waiting()) { location.href = 'index.html'; return; }
     S = S.tries >= 2 ? fresh(setStart(S.level), S.level > 50 ? 0 : undefined) : fresh(S.level, S.tries); save(); render(); };
-  for (let n = 31; n <= 141; n++) {   // 76 to 141 are on rice.html
+  for (let n = 31; n <= 144; n++) {   // 76 to 144 are on rice.html
     if (n <= last && !goals[n] && n !== 43 && n !== 44) continue;   // 43 and 44 open the basket game
     const o = document.createElement('option');
     o.value = n; o.textContent = n;

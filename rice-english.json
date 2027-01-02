@@ -60,5 +60,7 @@
   "cropGoal": "Fruit too! {n} customers. Pick a crop, grow it, cut it, then tap the customer. {limit} angry ones and it is over. Bomb the crows!",
   "mango": "Mango",
   "banana": "Banana",
-  "coconut": "Coconut"
+  "coconut": "Coconut",
+  "thiefGoal": "A thief is about! {n} customers. Tap the thief before it gets away with your stock. {limit} angry customers and it is over.",
+  "thiefHint": "Tap the thief to get your goods back!"
 }

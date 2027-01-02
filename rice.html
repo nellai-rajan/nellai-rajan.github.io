@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paddy Farm Levels 76-141</title>
+<title>Paddy Farm Levels 76-144</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1565a8">
 <link rel="icon" href="icon-192.png">
@@ -42,6 +42,7 @@
   .plot.golden{box-shadow:inset 0 0 0 3px #ffd600,0 0 10px #ffd600}
   .plot strong{position:absolute;top:0;left:2px;font-size:16px;pointer-events:none}
   .plot.golden.ripe{background:#ffd600;box-shadow:inset 0 0 0 4px #ff6f00,0 0 12px #ffd600}
+  .animal.thief{pointer-events:auto;cursor:pointer;z-index:8;padding:8px}.animal.thief span{font-size:40px}
   .animal.dog{transition:left .5s,top .5s}
   .animal.dog span{filter:none;font-size:38px}
   #ghost{position:fixed;font-size:46px;pointer-events:none;transform:translate(-50%,-80%);display:none;z-index:10}
@@ -105,7 +106,7 @@
 <script src="extras.js"></script>
 <script>
   const $ = id => document.getElementById(id);
-  const FIRST = 76, TOP = 100, SAVE_LAST = 125, MIX_LAST = 135, LAST = 141, GROW = 8;
+  const FIRST = 76, TOP = 100, SAVE_LAST = 125, MIX_LAST = 135, LAST = 144, GROW = 8;
   const isSave = n => n > TOP && n <= SAVE_LAST;
   // 126 to 135: the mango farm animals and the paddy animals come together
   const isMix = n => n > SAVE_LAST && n <= MIX_LAST;
@@ -117,7 +118,11 @@
     138: { buyers: 9, qty: [3, 5], patience: 50, gap: 13, sun: 30, crow: 13 },
     139: { buyers: 8, qty: [3, 4], patience: 48, gap: 13, sun: 35, crow: 14, crops: ['rice', 'mango'] },
     140: { buyers: 9, qty: [3, 4], patience: 50, gap: 13, sun: 35, crow: 13, crops: ['rice', 'mango', 'banana'] },
-    141: { buyers: 10, qty: [3, 5], patience: 60, gap: 13, sun: 32, crow: 12, crops: ['rice', 'mango', 'banana', 'coconut'] }
+    141: { buyers: 10, qty: [3, 5], patience: 60, gap: 13, sun: 32, crow: 12, crops: ['rice', 'mango', 'banana', 'coconut'] },
+    // from 142 a thief takes from the stock: take = how many, hp = taps to catch, speed = cells per second
+    142: { buyers: 9, qty: [3, 4], patience: 55, gap: 14, sun: 35, crow: 14, crops: ['rice', 'mango', 'banana'], thief: { icon: '🐒', every: 18, take: 1, hp: 1, speed: 0.7 } },
+    143: { buyers: 10, qty: [3, 4], patience: 58, gap: 13, sun: 35, crow: 14, crops: ['rice', 'mango', 'banana', 'coconut'], thief: { icon: '🐒', every: 15, take: 2, hp: 1, speed: 0.75 } },
+    144: { buyers: 10, qty: [3, 5], patience: 66, gap: 14, sun: 32, crow: 13, crops: ['rice', 'mango', 'banana', 'coconut'], thief: { icon: '🦍', every: 17, take: 3, hp: 2, speed: 0.55 } }
   };
   // what can be sown for the market: grow = seconds of water it needs, sale = coins from a customer
   const CROPS = { rice: { icon: '🌾', grow: 8, sale: 5 }, mango: { icon: '🥭', grow: 11, sale: 8 }, banana: { icon: '🍌', grow: 10, sale: 7 }, coconut: { icon: '🥥', grow: 14, sale: 11 } };
@@ -188,6 +193,7 @@
   if (P.reached === 125 && P.scores[125] !== undefined) { P.reached = P.max = 126; saveProgress(); }
   if (P.reached === 135 && P.scores[135] !== undefined) { P.reached = P.max = 136; saveProgress(); }
   if (P.reached === 138 && P.scores[138] !== undefined) { P.reached = P.max = 139; saveProgress(); }
+  if (P.reached === 141 && P.scores[141] !== undefined) { P.reached = P.max = 142; saveProgress(); }
 
   const emptyPlot = () => ({ st: 0, g: 0, w: 0, dry: 0, ripe: 0, crow: 0, bug: 0, item: null, uses: 0, gold: false, need: 0, crop: '' });
   function fresh(level, tries = Math.min(P.tries[level] || 0, 1), mode = isSave(level) ? 'save' : 'cut') {
@@ -212,7 +218,7 @@
     };
     const all = Array.from({ length: c.buyers }, (_, n) => ({ id: n + 1, at: n * c.gap, face: FACES[n % FACES.length], want: order(n), left: c.patience }));
     const bag = Object.fromEntries(c.crops.map(k => [k, 0]));
-    Object.assign(r, { bag, served: 0, combo: 0, age: 0, shop: all.slice(0, 1), buyers: all.slice(1) });
+    Object.assign(r, { bag, thief: null, thiefIn: c.thief ? c.thief.every : 0, served: 0, combo: 0, age: 0, shop: all.slice(0, 1), buyers: all.slice(1) });
     if (c.crops.length > 1) r.coins = Math.max(20, r.coins);
   }
   // the animals of a mixed level and when each one comes; the bosses come last
@@ -363,7 +369,7 @@
     if (isMarket(S.level)) {
       if (S.dead >= C.limit) return lose('angry');
       if (!S.shop.length && !S.buyers.length) return win(S.served);
-      if (S.coins < tools.seed.cost && !standing() && !S.shop.some(stocked)) lose('noCoins');
+      if (S.coins < tools.seed.cost && !standing() && !S.shop.some(stocked) && !S.thief) lose('noCoins');
       return;
     }
     if (saving() ? S.got + standing() < goal() : S.dead >= C.limit) return lose(saving() ? 'fewCrops' : 'crops');
@@ -392,7 +398,54 @@
     show('bang', '🪙', $('shop'));
     check(); save(); render();
   }
+  // the thief takes from the stock, and from ripe plants if the stock is short; catching it gives everything back
+  function steal(dt) {
+    const T = C.thief, a = S.thief;
+    if (!T) return;
+    if (a) {
+      if ((a.x += dt * T.speed) > C.cols - 0.4) { S.thief = null; beep(150, 0.4); }
+      return;
+    }
+    if ((S.thiefIn -= dt) > 0) return;
+    const loot = [];
+    while (loot.length < T.take) {
+      const most = C.crops.filter(k => S.bag[k] > 0).sort((p, q) => S.bag[q] - S.bag[p])[0];
+      if (most) { S.bag[most]--; loot.push(most); continue; }
+      const p = S.plots.find(q => q.st === 2);
+      if (!p) break;
+      loot.push(p.crop || 'rice'); clear(p);
+    }
+    if (!loot.length) return;   // nothing to take yet: it waits
+    S.thief = { row: Math.floor(Math.random() * C.rows), x: -0.4, hp: T.hp, loot };
+    S.thiefIn = T.every; beep(1300, 0.15); window.setTimeout(() => beep(1600, 0.15), 150);
+  }
+  function grab() {
+    const a = S.thief;
+    if (!a || S.paused || S.lost || S.won) return;
+    if (--a.hp > 0) { beep(300, 0.1); render(); return; }
+    a.loot.forEach(k => { S.bag[k]++; });
+    S.coins += 2 * a.loot.length; S.thief = null; beep(1100, 0.2);
+    show('bang', '✋', $('zoo').querySelector('[data-id="thief"]'));
+    check(); save(); render();
+  }
+  function drawThief() {
+    let el = $('zoo').querySelector('[data-id="thief"]');
+    const a = isMarket(S.level) && S.thief;
+    if (!a) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.dataset.id = 'thief'; el.className = 'animal thief'; el.innerHTML = '<span></span><small></small>';
+      el.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); grab(); };
+      $('zoo').appendChild(el);
+    }
+    el.firstChild.textContent = C.thief.icon;
+    el.lastChild.textContent = (a.hp > 1 ? '❤️' + a.hp + ' ' : '') + a.loot.map(k => CROPS[k].icon).join('');
+    const first = $('field').children[0];
+    el.style.left = $('field').offsetLeft + first.offsetLeft + first.offsetWidth / 2 + a.x * (first.offsetWidth + 5) + 'px';
+    el.style.top = first.offsetTop + first.offsetHeight / 2 + a.row * (first.offsetHeight + 5) + 'px';
+  }
   function market(dt) {
+    steal(dt);
     S.age += dt;
     S.shop.slice().forEach(b => {
       if ((b.left -= dt) > 0) return;
@@ -601,12 +654,13 @@
     if (S.won) return t('pass', { n: S.level });
     if (S.paused) return t('paused');
     if (!S.started) {
-      if (isMarket(S.level)) return t(C.crops.length > 1 ? 'cropGoal' : 'marketGoal', { n: C.buyers, limit: C.limit });
+      if (isMarket(S.level)) return t(C.thief ? 'thiefGoal' : C.crops.length > 1 ? 'cropGoal' : 'marketGoal', { n: C.buyers, limit: C.limit });
       if (saving()) return t('saveGoal', { n: keepOf(C), sec: S.time });
       if (isMix(S.level)) return t('mixGoal', { goal: C.target, sec: C.time, limit: C.limit, n: S.queue.length });
       const news = { 77: 'h77', 78: 'h78', 80: 'h80', 81: 'h81', 84: 'h84', 86: 'h86', 90: 'h80', 91: 'h91', 100: 'h80' }[base(S.level)];
       return (news ? t(news) + ' ' : t('h76') + ' ') + t('goal', { goal: C.target, sec: C.time, limit: C.limit });
     }
+    if (isMarket(S.level) && S.thief) return t('thiefHint');
     if (isMarket(S.level) && S.animals.length) return t('h77');
     if (isMarket(S.level)) return t(S.plots.some(p => p.st && p.gold) ? 'marketGold' : 'marketHint');
     if (buffalo()) return t('buffalo', { n: buffalo().hp });
@@ -657,6 +711,7 @@
     });
     drawAnimals();
     drawDog();
+    drawThief();
     $('tray').className = isMix(S.level) ? 'many' : '';
     Object.keys(tools).forEach(k => {
       const el = $('tool-' + k), it = tools[k];
@@ -687,7 +742,7 @@
 
   function drawAnimals() {
     const zoo = $('zoo'), first = $('field').children[0], step = first.offsetWidth + 5;
-    Array.from(zoo.children).forEach(el => { if (el.dataset.id !== 'dog' && !S.animals.some(a => String(a.id) === el.dataset.id)) el.remove(); });
+    Array.from(zoo.children).forEach(el => { if (el.dataset.id !== 'dog' && el.dataset.id !== 'thief' && !S.animals.some(a => String(a.id) === el.dataset.id)) el.remove(); });
     S.animals.forEach(a => {
       let el = animalEl(a);
       const crow = a.type === 'crow';
