@@ -53,8 +53,12 @@
   "mixHint": "Bomb the animal on its cell. A line bomb clears the line, a trap catches 3. Birds fly over traps.",
   "clearAll": "Paddy target done! Now stop the animals that are left to win.",
   "marketGoal": "Market! {n} customers. Grow and cut paddy, then tap a customer. {limit} angry ones and it is over. Bomb the crows!",
-  "marketHint": "Cut ripe paddy into your stock, then tap a green customer. Quick service earns extra.",
+  "marketHint": "Cut what is ripe into your stock, then tap a green customer. Quick service earns extra.",
   "marketGold": "✨ Golden paddy counts as 2!",
   "combo": "Combo x{n}",
-  "angry": "Too many customers left angry."
+  "angry": "Too many customers left angry.",
+  "cropGoal": "Fruit too! {n} customers. Pick a crop, grow it, cut it, then tap the customer. {limit} angry ones and it is over. Bomb the crows!",
+  "mango": "Mango",
+  "banana": "Banana",
+  "coconut": "Coconut"
 }
