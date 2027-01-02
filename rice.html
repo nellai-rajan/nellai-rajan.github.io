@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paddy Farm Levels 76-135</title>
+<title>Paddy Farm Levels 76-138</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1565a8">
 <link rel="icon" href="icon-192.png">
@@ -45,6 +45,12 @@
   .animal.dog{transition:left .5s,top .5s}
   .animal.dog span{filter:none;font-size:38px}
   #ghost{position:fixed;font-size:46px;pointer-events:none;transform:translate(-50%,-80%);display:none;z-index:10}
+  #shop{display:flex;gap:6px;justify-content:center;height:74px;margin:4px 0}
+  #game #shop button{flex:1;max-width:120px;position:relative;margin:0;padding:3px 2px 9px;border:2px solid #ffcc80;border-radius:14px;background:#fff8e1;color:#222;font-size:15px;line-height:1.3;overflow:hidden}
+  #shop button b{display:block;font-size:28px;font-weight:normal}
+  #game #shop button.can{border-color:#2e7d32;background:#c8e6c9;box-shadow:0 0 10px #43a047}
+  #shop button u{position:absolute;left:0;bottom:0;height:6px;background:#43a047;text-decoration:none}
+  #shop button u.low{background:#e53935}
   #events{min-height:20px;font-size:14px;font-weight:bold;margin:2px 0}
   #field{display:grid;gap:5px;padding:7px;position:relative;margin:0 auto;border-radius:14px;background:#7cb342;box-shadow:0 8px 22px #33691e55;box-sizing:border-box;touch-action:manipulation}
   #field.sun{background:#ffb300}#field.storm{background:#546e7a}
@@ -83,10 +89,11 @@
 </div>
 <div id="game" hidden>
 <div id="bar"><a href="index.html" data-t="back30"></a><label id="levelBox"><span data-t="level"></span> <select id="pick"></select></label><button id="changeLang">🌐</button></div>
-<p id="hud"><span><span id="crop">🌾</span> <b id="got">0</b>/<b id="goal">8</b></span><span>⏱ <b id="time">0</b></span><span id="lostBox">🥀 <b id="dead">0</b>/<b id="limit">8</b></span><span>🪙 <b id="coins">0</b></span><span><span data-t="tries"></span>: <b id="tries">2</b></span></p>
+<p id="hud"><span><span id="crop">🌾</span> <b id="got">0</b>/<b id="goal">8</b></span><span id="stockBox" hidden>🌾 <b id="stock">0</b></span><span id="timeBox">⏱ <b id="time">0</b></span><span id="lostBox"><span id="lostIcon">🥀</span> <b id="dead">0</b>/<b id="limit">8</b></span><span>🪙 <b id="coins">0</b></span><span><span data-t="tries"></span>: <b id="tries">2</b></span></p>
 <table><thead><tr><th data-t="level"></th><th data-t="target"></th><th data-t="score"></th><th class="livesHead"></th></tr></thead><tbody id="rows"></tbody></table>
 <div id="tray"></div>
 <div id="events" aria-live="polite"></div>
+<div id="shop" hidden></div>
 <div id="wrap"><div id="field"></div><div id="zoo"></div></div>
 <div id="banner" hidden></div>
 <p id="msg" aria-live="polite"></p>
@@ -98,10 +105,18 @@
 <script src="extras.js"></script>
 <script>
   const $ = id => document.getElementById(id);
-  const FIRST = 76, TOP = 100, SAVE_LAST = 125, LAST = 135, GROW = 8;
+  const FIRST = 76, TOP = 100, SAVE_LAST = 125, MIX_LAST = 135, LAST = 138, GROW = 8;
   const isSave = n => n > TOP && n <= SAVE_LAST;
   // 126 to 135: the mango farm animals and the paddy animals come together
-  const isMix = n => n > SAVE_LAST;
+  const isMix = n => n > SAVE_LAST && n <= MIX_LAST;
+  // 136 onwards: the market, where the paddy is grown to fill customers' orders
+  const isMarket = n => n > MIX_LAST;
+  const MARKET = {   // buyers = how many come, qty = paddy in one order, patience and gap are seconds
+    136: { buyers: 5, qty: [2, 3], patience: 60, gap: 18, sun: 0, crow: 18 },
+    137: { buyers: 7, qty: [2, 4], patience: 50, gap: 15, sun: 0, crow: 15 },
+    138: { buyers: 9, qty: [3, 5], patience: 50, gap: 13, sun: 30, crow: 13 }
+  };
+  const FACES = ['👵', '👨', '👩', '👴', '👧', '👳'], STALL = 3;
   const KINDS = {   // hp = bombs to kill, eat = seconds per plant, speed = cells per second
     mouse: { icon: '🐭', hp: 1, eat: 7, speed: 0.22 }, pig: { icon: '🐷', hp: 1, eat: 5.5, speed: 0.19 },
     elephant: { icon: '🐘', hp: 2, eat: 4, speed: 0.13 }, dragon: { icon: '🐉', hp: 2, eat: 3, speed: 0.17 },
@@ -119,8 +134,12 @@
   const lerp = (a, b, x) => a + (b - a) * x;
   // everything that makes a level harder, from 76 (easy) to 100 (very hard)
   function config(level) {
+    if (isMarket(level)) {
+      const m = MARKET[level];
+      return Object.assign({ cols: 4, rows: 3, target: m.buyers, time: 0, limit: 3, water: 7, dry: 15, ripe: 30, crowSpeed: 0.2, crowEats: 8, sun: 0, bug: 0, storm: 0 }, m);
+    }
     if (level > SAVE_LAST) {
-      const k = level - SAVE_LAST - 1, x = k / (LAST - SAVE_LAST - 1), hard = config(TOP);
+      const k = level - SAVE_LAST - 1, x = k / (MIX_LAST - SAVE_LAST - 1), hard = config(TOP);
       return Object.assign(hard, {
         target: Math.round(lerp(16, 19, x)), time: Math.round(lerp(220, 300, x)), limit: 6,
         crow: lerp(16, 14, x), sun: k < 3 ? 0 : lerp(40, 30, x), bug: k < 2 ? 0 : lerp(24, 18, x), storm: k < 5 ? 0 : 90,
@@ -161,6 +180,7 @@
   if (P.reached === 75 && P.scores[75] !== undefined) { P.reached = P.max = 76; saveProgress(); }
   if (P.reached === 100 && P.scores[100] !== undefined) { P.reached = P.max = 101; saveProgress(); }
   if (P.reached === 125 && P.scores[125] !== undefined) { P.reached = P.max = 126; saveProgress(); }
+  if (P.reached === 135 && P.scores[135] !== undefined) { P.reached = P.max = 136; saveProgress(); }
 
   const emptyPlot = () => ({ st: 0, g: 0, w: 0, dry: 0, ripe: 0, crow: 0, bug: 0, item: null, uses: 0, gold: false, need: 0 });
   function fresh(level, tries = Math.min(P.tries[level] || 0, 1), mode = isSave(level) ? 'save' : 'cut') {
@@ -169,7 +189,14 @@
       plots: Array.from({ length: c.cols * c.rows }, emptyPlot), crowIn: c.crow, bugIn: c.bug, sunIn: c.sun, sunFor: 0, stormIn: c.storm,
       animals: [], ids: 0, buffIn: c.boss ? c.time * 0.25 : 0, bossCame: false, bossDone: false, stars: 0 };
     if (isMix(level)) Object.assign(round, { coins: Math.max(MIX_COINS, P.wallet || 0), queue: squad(level, c.time), age: 0 });
+    if (isMarket(level)) open_market(round, c);
     return mode === 'save' ? sown(round, c) : round;
+  }
+  function open_market(r, c) {
+    const [low, high] = c.qty;
+    const all = Array.from({ length: c.buyers }, (_, n) => ({ id: n + 1, at: n * c.gap, face: FACES[n % FACES.length],
+      qty: n ? low + Math.floor(Math.random() * (high - low + 1)) : low, left: c.patience }));
+    Object.assign(r, { stock: 0, served: 0, combo: 0, age: 0, shop: all.slice(0, 1), buyers: all.slice(1) });
   }
   // the animals of a mixed level and when each one comes; the bosses come last
   function squad(level, time) {
@@ -285,7 +312,7 @@
   const clear = p => Object.assign(p, emptyPlot(), { item: p.item });
   function die(p) {
     if (!p.st) return;
-    clear(p); S.dead++; beep(200, 0.3);
+    clear(p); if (!isMarket(S.level)) S.dead++; beep(200, 0.3);
   }
 
   function lose(why) {
@@ -316,6 +343,12 @@
   }
   function check() {
     if (!running()) return;
+    if (isMarket(S.level)) {
+      if (S.dead >= C.limit) return lose('angry');
+      if (!S.shop.length && !S.buyers.length) return win(S.served);
+      if (S.coins < tools.seed.cost && !standing() && !S.shop.some(b => b.qty <= S.stock)) lose('noCoins');
+      return;
+    }
     if (saving() ? S.got + standing() < goal() : S.dead >= C.limit) return lose(saving() ? 'fewCrops' : 'crops');
     // with the target sold and no money for a bomb, the crows left over simply fly off
     if (S.got >= goal() && S.coins < tools.bomb.cost && !buffalo()) S.animals = S.animals.filter(a => a.type !== 'crow');
@@ -327,8 +360,49 @@
 
   const saving = () => S.mode === 'save';
   const standing = () => S.plots.filter(p => p.st).length;
-  const usable = k => (tools[k].from > SAVE_LAST ? isMix(S.level) : base(S.level) >= tools[k].from) && !(saving() && k === 'seed');
+  const usable = k => isMarket(S.level) ? ['seed', 'water', 'cut', 'bomb'].includes(k) : (tools[k].from > SAVE_LAST ? isMix(S.level) : base(S.level) >= tools[k].from) && !(saving() && k === 'seed');
   const goal = () => saving() ? keepOf(C) : C.target;
+  // a tap on a customer hands over the order; quick service and an unbroken run earn extra
+  function serve(id) {
+    const b = S.shop.find(q => q.id === id);
+    if (!b || !S.started || S.paused || S.lost || S.won || waiting()) return;
+    if (S.stock < b.qty) return beep(120, 0.1);
+    const pay = b.qty * SALE + (b.left > C.patience / 2 ? b.qty : 0) + 2 * Math.min(S.combo, 5);
+    S.stock -= b.qty; S.coins += pay; S.earned += pay; S.combo++; S.served++;
+    S.shop.splice(S.shop.indexOf(b), 1); beep(1400, 0.25);
+    show('bang', '🪙', $('shop'));
+    check(); save(); render();
+  }
+  function market(dt) {
+    S.age += dt;
+    S.shop.slice().forEach(b => {
+      if ((b.left -= dt) > 0) return;
+      S.shop.splice(S.shop.indexOf(b), 1); S.dead++; S.combo = 0; beep(150, 0.5);
+    });
+    // an empty stall does not wait: the next customer walks in at once
+    if (!S.shop.length && S.buyers.length) S.age = Math.max(S.age, S.buyers[0].at);
+    while (S.buyers.length && S.buyers[0].at <= S.age && S.shop.length < STALL) { S.shop.push(S.buyers.shift()); beep(700, 0.15); }
+  }
+  function drawShop() {
+    const shop = $('shop');
+    shop.hidden = !isMarket(S.level);
+    if (shop.hidden) { shop.innerHTML = ''; return; }
+    Array.from(shop.children).forEach(el => { if (!S.shop.some(b => String(b.id) === el.dataset.id)) el.remove(); });
+    S.shop.forEach(b => {
+      let el = shop.querySelector('[data-id="' + b.id + '"]');
+      if (!el) {
+        el = document.createElement('button');
+        el.dataset.id = b.id;
+        el.innerHTML = '<b>' + b.face + '</b>🌾 × ' + b.qty + '<u></u>';
+        el.onpointerdown = e => { e.preventDefault(); serve(b.id); };
+        shop.appendChild(el);
+      }
+      el.className = S.stock >= b.qty ? 'can' : '';
+      const bar = el.querySelector('u');
+      bar.style.width = 100 * Math.max(0, b.left) / C.patience + '%';
+      bar.className = b.left < C.patience / 3 ? 'low' : '';
+    });
+  }
   const ready = k => !waiting() && !S.paused && !S.lost && !S.won && usable(k)
     && S.coins >= tools[k].cost && !(k === 'bomb' && (S.bombWait > 0 || S.bomb)) && !(k === 'dog' && S.dog > 0);
   // a tap, or a thing dragged from the tray, on a plot
@@ -341,6 +415,7 @@
     } else if (!ready(k)) return beep(120, 0.1);
     else if (k === 'line') { if (!inRow(i).length) return beep(120, 0.1); lineBomb(i); }
     else if (k === 'trap' && !p.st && !p.item) { p.item = k; p.uses = SCARES; beep(1000, 0.2); }
+    else if (k === 'cut' && p.st === 2 && isMarket(S.level)) { S.stock += p.gold ? 2 : 1; beep(p.gold ? 1600 : 880, 0.12); clear(p); }
     else if (k === 'cut' && p.st === 2) { const paid = (p.gold ? GOLD_SALE : SALE) - HARVEST; S.coins += paid; S.earned += paid; beep(p.gold ? 1600 : 880, p.gold ? 0.35 : 0.12); clear(p); S.got++; }
     else if (k === 'seed' && !p.st && !p.item) { p.st = 1; p.gold = Math.random() < GOLD_CHANCE; beep(p.gold ? 1600 : 500, p.gold ? 0.3 : 0.08); }
     else if (k === 'water' && p.st === 1) { p.w = C.water; p.dry = 0; beep(900, 0.08); }
@@ -445,6 +520,7 @@
       a.x += dt * (crow ? C.crowSpeed : kind ? kind.speed : C.boss.speed);
       if (a.x > C.cols - 0.4) return lose('escaped');   // out on the right side
     }
+    if (isMarket(S.level)) market(dt);
     check();
   }
 
@@ -452,13 +528,13 @@
   const t = (key, values = {}) => Object.entries(values).reduce((text, [k, v]) => text.replace('{' + k + '}', v), T[key]);
   let built = '';
   function build() {
-    const size = C.cols + 'x' + C.rows + (isMix(S.level) ? 'm' : '');
+    const size = C.cols + 'x' + C.rows + (isMix(S.level) ? 'm' : isMarket(S.level) ? 'k' : '');
     if (built === size) return;
     built = size;
     $('field').innerHTML = '';
     $('field').style.gridTemplateColumns = 'repeat(' + C.cols + ',minmax(0,1fr))';
     // as wide as the screen allows while the whole game still fits without scrolling
-    $('field').style.width = 'min(100%, max(195px, calc((100vh - ' + (isMix(S.level) ? 495 : 420) + 'px) * ' + C.cols / C.rows + ')))';
+    $('field').style.width = 'min(100%, max(195px, calc((100vh - ' + (isMix(S.level) ? 495 : isMarket(S.level) ? 475 : 420) + 'px) * ' + C.cols / C.rows + ')))';
     for (let i = 0; i < C.cols * C.rows; i++) {
       const el = document.createElement('div');
       el.className = 'plot'; el.dataset.i = i;
@@ -506,11 +582,14 @@
     if (S.won) return t('pass', { n: S.level });
     if (S.paused) return t('paused');
     if (!S.started) {
+      if (isMarket(S.level)) return t('marketGoal', { n: C.buyers, limit: C.limit });
       if (saving()) return t('saveGoal', { n: keepOf(C), sec: S.time });
       if (isMix(S.level)) return t('mixGoal', { goal: C.target, sec: C.time, limit: C.limit, n: S.queue.length });
       const news = { 77: 'h77', 78: 'h78', 80: 'h80', 81: 'h81', 84: 'h84', 86: 'h86', 90: 'h80', 91: 'h91', 100: 'h80' }[base(S.level)];
       return (news ? t(news) + ' ' : t('h76') + ' ') + t('goal', { goal: C.target, sec: C.time, limit: C.limit });
     }
+    if (isMarket(S.level) && S.animals.length) return t('h77');
+    if (isMarket(S.level)) return t(S.plots.some(p => p.st && p.gold) ? 'marketGold' : 'marketHint');
     if (buffalo()) return t('buffalo', { n: buffalo().hp });
     if (S.got >= goal() && (S.animals.length || (S.queue && S.queue.length))) return t(isMix(S.level) ? 'clearAll' : 'clearRest');
     if (isMix(S.level) && S.animals.some(a => KINDS[a.type])) return t('mixHint');
@@ -523,7 +602,12 @@
   function render() {
     if (!T) return;
     build();
-    $('got').textContent = S.got; $('goal').textContent = goal();
+    const stall = isMarket(S.level);
+    $('got').textContent = stall ? S.served : S.got; $('goal').textContent = goal();
+    $('crop').textContent = stall ? '👵' : '🌾';
+    $('stockBox').hidden = !stall; $('timeBox').hidden = stall;
+    $('lostIcon').textContent = stall ? '😠' : '🥀';
+    if (stall) $('stock').textContent = S.stock;
     $('lostBox').hidden = saving();   // there the limit is the goal itself
     $('time').textContent = Math.ceil(S.time);
     $('dead').textContent = S.dead; $('limit').textContent = C.limit;
@@ -535,7 +619,9 @@
     if (C.boss && S.bossDone) notes.push(t('bossDone'));
     else if (C.boss) notes.push('🐃 ❤️ ' + (buffalo() ? buffalo().hp : C.boss.hp));
     if (S.queue) notes.push('🐾 ' + (S.queue.length + S.animals.filter(a => KINDS[a.type]).length));
+    if (stall && S.combo > 1) notes.push('🔥 ' + t('combo', { n: S.combo }));
     $('events').textContent = notes.join('   ');
+    drawShop();
     $('field').className = C.storm && S.started && S.stormIn <= 7 ? 'storm' : S.sunFor > 0 ? 'sun' : '';
     S.plots.forEach((p, i) => {
       const el = $('field').children[i];
@@ -556,7 +642,7 @@
       const el = $('tool-' + k), it = tools[k];
       el.hidden = !usable(k);
       el.className = 'tool' + (S.tool === k ? ' on' : '') + (ready(k) ? '' : ' off');
-      const note = k === 'dog' && S.dog > 0 ? '⏳' + Math.ceil(S.dog) : k === 'cut' ? '🪙' + HARVEST : !it.cost ? '🆓' : k === 'bomb' && S.bombWait > 0 ? '⏳' + Math.ceil(S.bombWait) : '🪙' + it.cost;
+      const note = k === 'dog' && S.dog > 0 ? '⏳' + Math.ceil(S.dog) : k === 'cut' ? (stall ? '🆓' : '🪙' + HARVEST) : !it.cost ? '🆓' : k === 'bomb' && S.bombWait > 0 ? '⏳' + Math.ceil(S.bombWait) : '🪙' + it.cost;
       el.innerHTML = '<b>' + it.icon + '</b><small>' + note + '</small>';
       el.setAttribute('aria-label', t(k));
     });
@@ -564,7 +650,7 @@
     document.querySelector('th[data-t="level"]').hidden = !all;
     $('rows').innerHTML = Array.from({ length: LAST - FIRST + 1 }, (_, i) => FIRST + i)
       .filter(n => all || n === S.level)
-      .map(n => '<tr>' + (all ? '<td>' + n + '</td>' : '') + '<td>' + (isSave(n) ? keepOf(config(n)) + ' 🌱' : config(n).target + ' 🌾') + '</td><td>' + (P.scores[n] ?? '-') + ' ' + '⭐'.repeat((P.stars || {})[n] || 0) + '</td><td class="lives">' + (n === S.level ? livesText() : '') + '</td></tr>').join('');
+      .map(n => '<tr>' + (all ? '<td>' + n + '</td>' : '') + '<td>' + (isSave(n) ? keepOf(config(n)) + ' 🌱' : config(n).target + (isMarket(n) ? ' 👵' : ' 🌾')) + '</td><td>' + (P.scores[n] ?? '-') + ' ' + '⭐'.repeat((P.stars || {})[n] || 0) + '</td><td class="lives">' + (n === S.level ? livesText() : '') + '</td></tr>').join('');
     $('banner').hidden = !(S.won || S.lost);
     $('banner').textContent = S.lost ? '💀 ' + t('gameover') : '🏆 ' + t('win') + ' ' + '⭐'.repeat(S.stars);
     $('banner').style.background = S.lost ? '#c62828' : '#2e7d32';

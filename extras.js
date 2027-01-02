@@ -101,7 +101,9 @@
 
   // inside a level the back button is named after the place, and the language is chosen on the home page only
   const PLACES = { english: ['🌳 Forest', '🌾 Paddy'], tamil: ['🌳 காடு', '🌾 வயல்'], hindi: ['🌳 जंगल', '🌾 खेत'] };
-  window.zoneName = level => (PLACES[get('gameLanguage')] || PLACES.tamil)[level >= 76 ? 1 : 0];
+  const STALLS = { english: '🛒 Market', tamil: '🛒 சந்தை', hindi: '🛒 बाज़ार' };
+  window.zoneName = level => level >= 136 ? STALLS[get('gameLanguage')] || STALLS.tamil
+    : (PLACES[get('gameLanguage')] || PLACES.tamil)[level >= 76 ? 1 : 0];
   const inside = document.createElement('style');
   inside.textContent = '#bar>#changeLang{visibility:hidden}#bar span>#changeLang{display:none}';
   document.head.appendChild(inside);
