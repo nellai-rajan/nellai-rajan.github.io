@@ -404,6 +404,7 @@
       if (p.reached === 138 && p.scores && p.scores[138] !== undefined) p.reached = p.max = 139;
       if (p.reached === 141 && p.scores && p.scores[141] !== undefined) p.reached = p.max = 142;
       if (p.reached === 144 && p.scores && p.scores[144] !== undefined) p.reached = p.max = 145;
+      if (p.reached === 147 && p.scores && p.scores[147] !== undefined) p.reached = p.max = 148;
       return p;
     } catch (e) { return {}; }
   }
@@ -460,7 +461,7 @@
   const ZONES = [
     { id: 'sea', from: 1, to: 30, name: 'zoneSea', decor: ['🐚', '🦀', '🐙', '⛵'] },
     { id: 'forest', from: 31, to: 75, name: 'zoneForest', gate: 'gateForest', icons: '🌳🌲🌳', decor: ['🌳', '🌲', '🦋', '🍄', '🐒', '🥭'] },
-    { id: 'village', from: 76, to: 147, name: 'zoneVillage', gate: 'gateVillage', icons: '🌾🛖🌾', decor: ['🌾', '🛖', '🌴', '🐄', '🌻', '🐓'] }
+    { id: 'village', from: 76, to: 150, name: 'zoneVillage', gate: 'gateVillage', icons: '🌾🛖🌾', decor: ['🌾', '🛖', '🌴', '🐄', '🌻', '🐓'] }
   ];
   const STEP = 92;
   // a winding line through the levels of one place, coming in from the gate and going on to the next

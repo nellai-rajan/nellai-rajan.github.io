@@ -63,5 +63,10 @@
   "coconut": "Coconut",
   "thiefGoal": "A thief is about! {n} customers. Tap the thief before it gets away with your stock. {limit} angry customers and it is over.",
   "thiefHint": "Tap the thief to get your goods back!",
-  "vipGoal": "VIP customers! {n} are coming. 🤵 waits less but pays double. Watch for the thief. {limit} angry and it is over."
+  "vipGoal": "VIP customers! {n} are coming. 🤵 waits less but pays double. Watch for the thief. {limit} angry and it is over.",
+  "rainGoal": "Rain! No watering needed. Tap a plot when ⚡ shows on it. {n} customers, {limit} angry and it is over.",
+  "rushGoal": "Rush orders! 🏃 cannot wait but pays double. Tap ⚡ plots. {n} customers, {limit} angry and it is over.",
+  "pongalGoal": "Pongal festival! {n} customers, big orders, VIPs and the gorilla. {limit} angry and it is over.",
+  "boltHint": "⚡ Tap that plot now!",
+  "pongalWin": "🎉 Happy Pongal! You finished all 150 levels!"
 }

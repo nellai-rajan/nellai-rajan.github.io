@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paddy Farm Levels 76-147</title>
+<title>Paddy Farm Levels 76-150</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1565a8">
 <link rel="icon" href="icon-192.png">
@@ -23,6 +23,8 @@
   .plot .boom{position:absolute;right:1px;bottom:8px;font-size:24px}
   .tool.off{opacity:.45;background:#eee}
   .fly{position:fixed;font-size:32px;pointer-events:none;filter:brightness(0);z-index:9;animation:away 1.1s ease-in forwards}
+  .party{position:fixed;font-size:40px;pointer-events:none;z-index:9;animation:party 1.2s ease-out forwards}
+  @keyframes party{to{transform:translate(var(--dx,0),-230px) rotate(40deg);opacity:.2}}
   .bang{position:fixed;font-size:56px;pointer-events:none;z-index:9;transform:translate(-50%,-50%);animation:bang .8s ease-out forwards}
   @keyframes away{to{transform:translate(var(--dx),-70vh) scale(1.4) rotate(-25deg);opacity:0}}
   .fall{position:fixed;font-size:32px;pointer-events:none;filter:brightness(0);z-index:9;animation:drop .9s ease-in forwards}
@@ -55,6 +57,11 @@
   #game #shop button.vip{border-color:#ffa000;background:#fff3b0;box-shadow:0 0 10px #ffb300}
   #game #shop button.vip.can{border-color:#2e7d32;background:#c8e6c9}
   #shop button i{position:absolute;top:2px;right:4px;font-style:normal;font-size:13px;font-weight:bold;color:#e65100}
+  #field.rain{background:#558b2f}
+  #field.rain::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:14px;background:repeating-linear-gradient(105deg,transparent 0 17px,#b3e5fc99 17px 19px,transparent 19px 31px);animation:rain .35s linear infinite alternate}
+  @keyframes rain{from{transform:translateY(-5px)}to{transform:translateY(5px)}}
+  .plot em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:32px;font-style:normal;background:#fff59d;border-radius:inherit;z-index:3;animation:zap .3s steps(2) infinite}
+  @keyframes zap{50%{background:#ff7043}}
   #events{min-height:20px;font-size:14px;font-weight:bold;margin:2px 0}
   #field{display:grid;gap:5px;padding:7px;position:relative;margin:0 auto;border-radius:14px;background:#7cb342;box-shadow:0 8px 22px #33691e55;box-sizing:border-box;touch-action:manipulation}
   #field.sun{background:#ffb300}#field.storm{background:#546e7a}
@@ -109,7 +116,7 @@
 <script src="extras.js"></script>
 <script>
   const $ = id => document.getElementById(id);
-  const FIRST = 76, TOP = 100, SAVE_LAST = 125, MIX_LAST = 135, LAST = 147, GROW = 8;
+  const FIRST = 76, TOP = 100, SAVE_LAST = 125, MIX_LAST = 135, LAST = 150, GROW = 8;
   const isSave = n => n > TOP && n <= SAVE_LAST;
   // 126 to 135: the mango farm animals and the paddy animals come together
   const isMix = n => n > SAVE_LAST && n <= MIX_LAST;
@@ -129,7 +136,11 @@
     // from 145 every vip-th customer is a VIP: waits less and pays double
     145: { buyers: 9, qty: [3, 4], patience: 66, gap: 14, sun: 35, crow: 14, vip: 3, crops: ['rice', 'mango', 'banana', 'coconut'], thief: { icon: '🐒', every: 20, take: 1, hp: 1, speed: 0.7 } },
     146: { buyers: 10, qty: [3, 4], patience: 66, gap: 14, sun: 35, crow: 14, vip: 3, crops: ['rice', 'mango', 'banana', 'coconut'], thief: { icon: '🐒', every: 17, take: 2, hp: 1, speed: 0.7 } },
-    147: { buyers: 10, qty: [3, 4], patience: 65, gap: 14, sun: 32, crow: 13, vip: 2, crops: ['rice', 'mango', 'banana', 'coconut'], thief: { icon: '🐒', every: 17, take: 2, hp: 1, speed: 0.75 } }
+    147: { buyers: 10, qty: [3, 4], patience: 65, gap: 14, sun: 32, crow: 13, vip: 2, crops: ['rice', 'mango', 'banana', 'coconut'], thief: { icon: '🐒', every: 17, take: 2, hp: 1, speed: 0.75 } },
+    // 148 and 149 are rainy: no watering, but lightning strikes a sown plot (tap it in time). 150 is the Pongal festival
+    148: { buyers: 11, qty: [3, 5], patience: 50, gap: 11, sun: 0, crow: 13, vip: 3, rain: true, bolt: 8, crops: ['rice', 'mango', 'banana', 'coconut'], thief: { icon: '🐒', every: 17, take: 2, hp: 1, speed: 0.7 } },
+    149: { buyers: 12, qty: [3, 4], patience: 52, gap: 11, sun: 0, crow: 13, vip: 2, wait: 0.6, vipFace: '🏃', rain: true, bolt: 7, crops: ['rice', 'mango', 'banana', 'coconut'], thief: { icon: '🐒', every: 16, take: 2, hp: 1, speed: 0.75 } },
+    150: { buyers: 12, qty: [3, 5], patience: 85, gap: 14, sun: 32, crow: 13, vip: 3, festival: true, crops: ['rice', 'mango', 'banana', 'coconut'], thief: { icon: '🦍', every: 18, take: 3, hp: 2, speed: 0.55 } }
   };
   // what can be sown for the market: grow = seconds of water it needs, sale = coins from a customer
   const CROPS = { rice: { icon: '🌾', grow: 8, sale: 5 }, mango: { icon: '🥭', grow: 11, sale: 8 }, banana: { icon: '🍌', grow: 10, sale: 7 }, coconut: { icon: '🥥', grow: 14, sale: 11 } };
@@ -202,6 +213,7 @@
   if (P.reached === 138 && P.scores[138] !== undefined) { P.reached = P.max = 139; saveProgress(); }
   if (P.reached === 141 && P.scores[141] !== undefined) { P.reached = P.max = 142; saveProgress(); }
   if (P.reached === 144 && P.scores[144] !== undefined) { P.reached = P.max = 145; saveProgress(); }
+  if (P.reached === 147 && P.scores[147] !== undefined) { P.reached = P.max = 148; saveProgress(); }
 
   const emptyPlot = () => ({ st: 0, g: 0, w: 0, dry: 0, ripe: 0, crow: 0, bug: 0, item: null, uses: 0, gold: false, need: 0, crop: '' });
   function fresh(level, tries = Math.min(P.tries[level] || 0, 1), mode = isSave(level) ? 'save' : 'cut') {
@@ -225,11 +237,11 @@
       return want;
     };
     const all = Array.from({ length: c.buyers }, (_, n) => {
-      const vip = !!c.vip && n % c.vip === c.vip - 1, patience = Math.round(c.patience * (vip ? VIP_WAIT : 1));
-      return { id: n + 1, at: n * c.gap, face: vip ? '🤵' : FACES[n % FACES.length], want: order(n), vip, patience, left: patience };
+      const vip = !!c.vip && n % c.vip === c.vip - 1, patience = Math.round(c.patience * (vip ? c.wait || VIP_WAIT : 1));
+      return { id: n + 1, at: n * c.gap, face: vip ? c.vipFace || '🤵' : FACES[n % FACES.length], want: order(n), vip, patience, left: patience };
     });
     const bag = Object.fromEntries(c.crops.map(k => [k, 0]));
-    Object.assign(r, { bag, thief: null, thiefIn: c.thief ? c.thief.every : 0, served: 0, combo: 0, age: 0, shop: all.slice(0, 1), buyers: all.slice(1) });
+    Object.assign(r, { bag, bolt: null, boltIn: c.bolt || 0, thief: null, thiefIn: c.thief ? c.thief.every : 0, served: 0, combo: 0, age: 0, shop: all.slice(0, 1), buyers: all.slice(1) });
     if (c.crops.length > 1) r.coins = Math.max(20, r.coins);
   }
   // the animals of a mixed level and when each one comes; the bosses come last
@@ -373,7 +385,10 @@
     saveProgress();
     beep(1500, 0.4);
     try { localStorage.setItem('farmWon', S.level); } catch (e) {}
-    setTimeout(() => { location.href = 'index.html'; }, 2500);
+    const party = isMarket(S.level) && C.festival;
+    if (party) ['🎉', '🍯', '🌾', '🎊', '🥥', '🍌', '🎉', '🥭', '🎊', '🪔'].forEach((icon, n) =>
+      window.setTimeout(() => { show('party', icon, $('field'), n * 34 - 150); beep(700 + n * 90, 0.2); }, n * 300));
+    setTimeout(() => { location.href = 'index.html'; }, party ? 5000 : 2500);
   }
   function check() {
     if (!running()) return;
@@ -394,7 +409,7 @@
 
   const saving = () => S.mode === 'save';
   const standing = () => S.plots.filter(p => p.st).length;
-  const usable = k => isMarket(S.level) ? ['seed', 'water', 'cut', 'bomb'].includes(k) || (C.crops.includes(k)) : !CROPS[k] && (tools[k].from > SAVE_LAST ? isMix(S.level) : base(S.level) >= tools[k].from) && !(saving() && k === 'seed');
+  const usable = k => isMarket(S.level) ? !(k === 'water' && C.rain) && ['seed', 'water', 'cut', 'bomb'].includes(k) || (C.crops.includes(k)) : !CROPS[k] && (tools[k].from > SAVE_LAST ? isMix(S.level) : base(S.level) >= tools[k].from) && !(saving() && k === 'seed');
   const goal = () => saving() ? keepOf(C) : C.target;
   const stocked = b => Object.entries(b.want).every(([k, n]) => S.bag[k] >= n);
   // a tap on a customer hands over the order; quick service and an unbroken run earn extra
@@ -455,7 +470,20 @@
     el.style.left = $('field').offsetLeft + first.offsetLeft + first.offsetWidth / 2 + a.x * (first.offsetWidth + 5) + 'px';
     el.style.top = first.offsetTop + first.offsetHeight / 2 + a.row * (first.offsetHeight + 5) + 'px';
   }
+  function lightning(dt) {
+    if (!C.bolt) return;
+    if (S.bolt) {
+      if ((S.bolt.t -= dt) > 0) return;
+      const p = S.plots[S.bolt.i];
+      if (p.st) { show('bang', '⚡', $('field').children[S.bolt.i]); clear(p); beep(90, 0.6); }
+      S.bolt = null;
+    } else if ((S.boltIn -= dt) <= 0) {
+      const sown = S.plots.map((p, i) => p.st ? i : -1).filter(i => i >= 0);
+      if (sown.length) { S.bolt = { i: pickOne(sown), t: 2.2 }; S.boltIn = C.bolt; beep(2200, 0.2); }
+    }
+  }
   function market(dt) {
+    lightning(dt);
     steal(dt);
     S.age += dt;
     S.shop.slice().forEach(b => {
@@ -493,6 +521,8 @@
   function act(i) {
     const k = S.tool, p = S.plots[i];
     if (S.paused || S.lost || S.won || waiting()) return;
+    // any tap on the struck plot, in time, keeps the lightning off it
+    if (S.bolt && S.bolt.i === i) { S.bolt = null; beep(1200, 0.15); show('bang', '☂️', $('field').children[i]); return render(); }
     if (k === 'bomb') {
       if (!ready(k)) return beep(120, 0.1);
       S.bomb = { i, t: 0.4 }; S.bombWait = isMix(S.level) ? 1.2 : 3; beep(300, 0.1);
@@ -526,6 +556,7 @@
     S.plots.forEach((p, i) => {
       if (p.item === 'sprinkler') S.plots.forEach((q, n) => { if (q.st === 1 && around(i, n, true)) { q.w = Math.max(q.w, 1); q.dry = 0; } });
     });
+    if (C.rain) S.plots.forEach(p => { if (p.st === 1) { p.w = Math.max(p.w, C.water); p.dry = 0; } });
     S.plots.forEach(p => {
       if (p.st === 1) {
         if (p.w > 0) {
@@ -663,15 +694,17 @@
     const wait = waiting();
     if (wait) return t('wait', { l: S.level, n: wait });
     if (S.lost) return t(S.why) + (S.tries < 2 ? ' ' + t('lost', { n: 2 - S.tries }) : '');
+    if (S.won && C.festival) return t('pongalWin');
     if (S.won) return t('pass', { n: S.level });
     if (S.paused) return t('paused');
     if (!S.started) {
-      if (isMarket(S.level)) return t(C.vip ? 'vipGoal' : C.thief ? 'thiefGoal' : C.crops.length > 1 ? 'cropGoal' : 'marketGoal', { n: C.buyers, limit: C.limit });
+      if (isMarket(S.level)) return t(C.festival ? 'pongalGoal' : C.bolt ? (C.wait ? 'rushGoal' : 'rainGoal') : C.vip ? 'vipGoal' : C.thief ? 'thiefGoal' : C.crops.length > 1 ? 'cropGoal' : 'marketGoal', { n: C.buyers, limit: C.limit });
       if (saving()) return t('saveGoal', { n: keepOf(C), sec: S.time });
       if (isMix(S.level)) return t('mixGoal', { goal: C.target, sec: C.time, limit: C.limit, n: S.queue.length });
       const news = { 77: 'h77', 78: 'h78', 80: 'h80', 81: 'h81', 84: 'h84', 86: 'h86', 90: 'h80', 91: 'h91', 100: 'h80' }[base(S.level)];
       return (news ? t(news) + ' ' : t('h76') + ' ') + t('goal', { goal: C.target, sec: C.time, limit: C.limit });
     }
+    if (isMarket(S.level) && S.bolt) return t('boltHint');
     if (isMarket(S.level) && S.thief) return t('thiefHint');
     if (isMarket(S.level) && S.animals.length) return t('h77');
     if (isMarket(S.level)) return t(S.plots.some(p => p.st && p.gold) ? 'marketGold' : 'marketHint');
@@ -707,7 +740,7 @@
     if (stall && S.combo > 1) notes.push('🔥 ' + t('combo', { n: S.combo }));
     $('events').textContent = notes.join('   ');
     drawShop();
-    $('field').className = C.storm && S.started && S.stormIn <= 7 ? 'storm' : S.sunFor > 0 ? 'sun' : '';
+    $('field').className = C.rain ? 'rain' : C.storm && S.started && S.stormIn <= 7 ? 'storm' : S.sunFor > 0 ? 'sun' : '';
     S.plots.forEach((p, i) => {
       const el = $('field').children[i];
       el.className = 'plot' + (p.st && p.gold ? ' golden' : '') + (p.st === 2 ? ' ripe' : p.st === 1 ? (p.w > 0 ? ' wet' : ' dry') : '');
@@ -719,6 +752,7 @@
       if (p.item === 'scare' || p.item === 'trap') html += '<i>' + p.uses + '/' + SCARES + '</i>';
       if (S.bomb && S.bomb.i === i) html += '<span class="boom">💣</span>';
       if (p.bug) html += '<b class="bug">🐛</b>';
+      if (S.bolt && S.bolt.i === i) html += '<em>⚡</em>';
       if (el.dataset.html !== html) el.innerHTML = el.dataset.html = html;
     });
     drawAnimals();
@@ -733,7 +767,7 @@
       el.innerHTML = '<b>' + (k === 'seed' && stall && C.crops.length > 1 ? '🌾' : it.icon) + '</b><small>' + note + '</small>';
       el.setAttribute('aria-label', t(k));
     });
-    const all = P.scores[LAST] !== undefined;   // every level is listed only after the last one
+    const all = P.scores[LAST] !== undefined && !isMarket(S.level);   // every level is listed only after the last one, and never in the market
     document.querySelector('th[data-t="level"]').hidden = !all;
     $('rows').innerHTML = Array.from({ length: LAST - FIRST + 1 }, (_, i) => FIRST + i)
       .filter(n => all || n === S.level)
