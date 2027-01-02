@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paddy Farm Levels 76-144</title>
+<title>Paddy Farm Levels 76-147</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1565a8">
 <link rel="icon" href="icon-192.png">
@@ -52,6 +52,9 @@
   #game #shop button.can{border-color:#2e7d32;background:#c8e6c9;box-shadow:0 0 10px #43a047}
   #shop button u{position:absolute;left:0;bottom:0;height:6px;background:#43a047;text-decoration:none}
   #shop button u.low{background:#e53935}
+  #game #shop button.vip{border-color:#ffa000;background:#fff3b0;box-shadow:0 0 10px #ffb300}
+  #game #shop button.vip.can{border-color:#2e7d32;background:#c8e6c9}
+  #shop button i{position:absolute;top:2px;right:4px;font-style:normal;font-size:13px;font-weight:bold;color:#e65100}
   #events{min-height:20px;font-size:14px;font-weight:bold;margin:2px 0}
   #field{display:grid;gap:5px;padding:7px;position:relative;margin:0 auto;border-radius:14px;background:#7cb342;box-shadow:0 8px 22px #33691e55;box-sizing:border-box;touch-action:manipulation}
   #field.sun{background:#ffb300}#field.storm{background:#546e7a}
@@ -106,7 +109,7 @@
 <script src="extras.js"></script>
 <script>
   const $ = id => document.getElementById(id);
-  const FIRST = 76, TOP = 100, SAVE_LAST = 125, MIX_LAST = 135, LAST = 144, GROW = 8;
+  const FIRST = 76, TOP = 100, SAVE_LAST = 125, MIX_LAST = 135, LAST = 147, GROW = 8;
   const isSave = n => n > TOP && n <= SAVE_LAST;
   // 126 to 135: the mango farm animals and the paddy animals come together
   const isMix = n => n > SAVE_LAST && n <= MIX_LAST;
@@ -122,11 +125,15 @@
     // from 142 a thief takes from the stock: take = how many, hp = taps to catch, speed = cells per second
     142: { buyers: 9, qty: [3, 4], patience: 55, gap: 14, sun: 35, crow: 14, crops: ['rice', 'mango', 'banana'], thief: { icon: '🐒', every: 18, take: 1, hp: 1, speed: 0.7 } },
     143: { buyers: 10, qty: [3, 4], patience: 58, gap: 13, sun: 35, crow: 14, crops: ['rice', 'mango', 'banana', 'coconut'], thief: { icon: '🐒', every: 15, take: 2, hp: 1, speed: 0.75 } },
-    144: { buyers: 10, qty: [3, 5], patience: 66, gap: 14, sun: 32, crow: 13, crops: ['rice', 'mango', 'banana', 'coconut'], thief: { icon: '🦍', every: 17, take: 3, hp: 2, speed: 0.55 } }
+    144: { buyers: 10, qty: [3, 5], patience: 66, gap: 14, sun: 32, crow: 13, crops: ['rice', 'mango', 'banana', 'coconut'], thief: { icon: '🦍', every: 17, take: 3, hp: 2, speed: 0.55 } },
+    // from 145 every vip-th customer is a VIP: waits less and pays double
+    145: { buyers: 9, qty: [3, 4], patience: 66, gap: 14, sun: 35, crow: 14, vip: 3, crops: ['rice', 'mango', 'banana', 'coconut'], thief: { icon: '🐒', every: 20, take: 1, hp: 1, speed: 0.7 } },
+    146: { buyers: 10, qty: [3, 4], patience: 66, gap: 14, sun: 35, crow: 14, vip: 3, crops: ['rice', 'mango', 'banana', 'coconut'], thief: { icon: '🐒', every: 17, take: 2, hp: 1, speed: 0.7 } },
+    147: { buyers: 10, qty: [3, 4], patience: 65, gap: 14, sun: 32, crow: 13, vip: 2, crops: ['rice', 'mango', 'banana', 'coconut'], thief: { icon: '🐒', every: 17, take: 2, hp: 1, speed: 0.75 } }
   };
   // what can be sown for the market: grow = seconds of water it needs, sale = coins from a customer
   const CROPS = { rice: { icon: '🌾', grow: 8, sale: 5 }, mango: { icon: '🥭', grow: 11, sale: 8 }, banana: { icon: '🍌', grow: 10, sale: 7 }, coconut: { icon: '🥥', grow: 14, sale: 11 } };
-  const FACES = ['👵', '👨', '👩', '👴', '👧', '👳'], STALL = 3;
+  const FACES = ['👵', '👨', '👩', '👴', '👧', '👳'], STALL = 3, VIP_WAIT = 0.75;
   const KINDS = {   // hp = bombs to kill, eat = seconds per plant, speed = cells per second
     mouse: { icon: '🐭', hp: 1, eat: 7, speed: 0.22 }, pig: { icon: '🐷', hp: 1, eat: 5.5, speed: 0.19 },
     elephant: { icon: '🐘', hp: 2, eat: 4, speed: 0.13 }, dragon: { icon: '🐉', hp: 2, eat: 3, speed: 0.17 },
@@ -194,6 +201,7 @@
   if (P.reached === 135 && P.scores[135] !== undefined) { P.reached = P.max = 136; saveProgress(); }
   if (P.reached === 138 && P.scores[138] !== undefined) { P.reached = P.max = 139; saveProgress(); }
   if (P.reached === 141 && P.scores[141] !== undefined) { P.reached = P.max = 142; saveProgress(); }
+  if (P.reached === 144 && P.scores[144] !== undefined) { P.reached = P.max = 145; saveProgress(); }
 
   const emptyPlot = () => ({ st: 0, g: 0, w: 0, dry: 0, ripe: 0, crow: 0, bug: 0, item: null, uses: 0, gold: false, need: 0, crop: '' });
   function fresh(level, tries = Math.min(P.tries[level] || 0, 1), mode = isSave(level) ? 'save' : 'cut') {
@@ -216,7 +224,10 @@
       for (let i = 0; i < total; i++) { const k = i < kinds.length ? kinds[i] : pick(kinds); want[k] = (want[k] || 0) + 1; }
       return want;
     };
-    const all = Array.from({ length: c.buyers }, (_, n) => ({ id: n + 1, at: n * c.gap, face: FACES[n % FACES.length], want: order(n), left: c.patience }));
+    const all = Array.from({ length: c.buyers }, (_, n) => {
+      const vip = !!c.vip && n % c.vip === c.vip - 1, patience = Math.round(c.patience * (vip ? VIP_WAIT : 1));
+      return { id: n + 1, at: n * c.gap, face: vip ? '🤵' : FACES[n % FACES.length], want: order(n), vip, patience, left: patience };
+    });
     const bag = Object.fromEntries(c.crops.map(k => [k, 0]));
     Object.assign(r, { bag, thief: null, thiefIn: c.thief ? c.thief.every : 0, served: 0, combo: 0, age: 0, shop: all.slice(0, 1), buyers: all.slice(1) });
     if (c.crops.length > 1) r.coins = Math.max(20, r.coins);
@@ -392,7 +403,7 @@
     if (!b || !S.started || S.paused || S.lost || S.won || waiting()) return;
     if (!stocked(b)) return beep(120, 0.1);
     const parts = Object.entries(b.want), count = parts.reduce((a, [, n]) => a + n, 0);
-    const pay = parts.reduce((a, [k, n]) => a + n * CROPS[k].sale, 0) + (b.left > C.patience / 2 ? count : 0) + 2 * Math.min(S.combo, 5);
+    const pay = (b.vip ? 2 : 1) * parts.reduce((a, [k, n]) => a + n * CROPS[k].sale, 0) + (b.left > (b.patience || C.patience) / 2 ? count : 0) + 2 * Math.min(S.combo, 5);
     parts.forEach(([k, n]) => { S.bag[k] -= n; }); S.coins += pay; S.earned += pay; S.combo++; S.served++;
     S.shop.splice(S.shop.indexOf(b), 1); beep(1400, 0.25);
     show('bang', '🪙', $('shop'));
@@ -465,14 +476,15 @@
       if (!el) {
         el = document.createElement('button');
         el.dataset.id = b.id;
-        el.innerHTML = '<b>' + b.face + '</b>' + Object.entries(b.want).map(([k, n]) => CROPS[k].icon + '×' + n).join(' ') + '<u></u>';
+        el.innerHTML = '<b>' + b.face + '</b>' + Object.entries(b.want).map(([k, n]) => CROPS[k].icon + '×' + n).join(' ') + '<u></u>' + (b.vip ? '<i>×2</i>' : '');
         el.onpointerdown = e => { e.preventDefault(); serve(b.id); };
         shop.appendChild(el);
       }
-      el.className = stocked(b) ? 'can' : '';
+      el.className = (b.vip ? 'vip ' : '') + (stocked(b) ? 'can' : '');
       const bar = el.querySelector('u');
-      bar.style.width = 100 * Math.max(0, b.left) / C.patience + '%';
-      bar.className = b.left < C.patience / 3 ? 'low' : '';
+      const full = b.patience || C.patience;
+      bar.style.width = 100 * Math.max(0, b.left) / full + '%';
+      bar.className = b.left < full / 3 ? 'low' : '';
     });
   }
   const ready = k => !waiting() && !S.paused && !S.lost && !S.won && usable(k)
@@ -654,7 +666,7 @@
     if (S.won) return t('pass', { n: S.level });
     if (S.paused) return t('paused');
     if (!S.started) {
-      if (isMarket(S.level)) return t(C.thief ? 'thiefGoal' : C.crops.length > 1 ? 'cropGoal' : 'marketGoal', { n: C.buyers, limit: C.limit });
+      if (isMarket(S.level)) return t(C.vip ? 'vipGoal' : C.thief ? 'thiefGoal' : C.crops.length > 1 ? 'cropGoal' : 'marketGoal', { n: C.buyers, limit: C.limit });
       if (saving()) return t('saveGoal', { n: keepOf(C), sec: S.time });
       if (isMix(S.level)) return t('mixGoal', { goal: C.target, sec: C.time, limit: C.limit, n: S.queue.length });
       const news = { 77: 'h77', 78: 'h78', 80: 'h80', 81: 'h81', 84: 'h84', 86: 'h86', 90: 'h80', 91: 'h91', 100: 'h80' }[base(S.level)];

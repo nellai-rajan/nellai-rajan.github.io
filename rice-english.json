@@ -62,5 +62,6 @@
   "banana": "Banana",
   "coconut": "Coconut",
   "thiefGoal": "A thief is about! {n} customers. Tap the thief before it gets away with your stock. {limit} angry customers and it is over.",
-  "thiefHint": "Tap the thief to get your goods back!"
+  "thiefHint": "Tap the thief to get your goods back!",
+  "vipGoal": "VIP customers! {n} are coming. 🤵 waits less but pays double. Watch for the thief. {limit} angry and it is over."
 }
